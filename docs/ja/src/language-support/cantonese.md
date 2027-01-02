@@ -8,9 +8,9 @@ UD Cantonese-HK は話し言葉の広東語で、3 本の映画と香港立法�
 ものです。1,004 文、13,918 語からなり、test split だけが公開されています。語の
 70.89% が 1 文字で、最も頻度の高い語は、書き言葉の標準中国語では使わない広東語の
 語です（係、嘅、唔、咗、喺）。中国語のモデルはこのテキストに合いません。
-ツリーバンク全体で、`chinese.model` の単語 F1 は 67.75%、`chinese_pos.model` の
-単語 F1 は 68.10%、タグ付き単語 F1 は 50.01% です。同梱のモデルと同じ方法で学習した
-広東語のモデルは、学習から除いた文書で単語 F1 85.83%、タグ付き単語 F1 73.73% です
+ツリーバンク全体で、`chinese.model` の単語 F1 は 67.48%、`chinese_pos.model` の
+単語 F1 は 68.21%、タグ付き単語 F1 は 50.27% です。同梱のモデルと同じ方法で学習した
+広東語のモデルは、学習から除いた文書で単語 F1 85.11%、タグ付き単語 F1 73.43% です
 （[設定の選び方](#設定の選び方)を参照）。
 
 ## 文字タイプ
@@ -98,12 +98,12 @@ bootstrap（1,000 回の再標本化）で求めた、対にした差の標準�
 
 | モデル | D2 | D3 | D4 | 合わせた値 | D1 |
 |--------|---:|---:|---:|-----------:|---:|
-| `chinese.model` | 65.84% | 62.26% | 71.45% | 69.55% | 60.73% |
+| `chinese.model` | 65.93% | 62.18% | 70.88% | 69.17% | 60.95% |
 | すべての文字を 1 語とする | | | | | 72.79% |
-| 広東語の分割 | 85.88% | 85.22% | 87.33% | 86.85% | 85.83% |
-| 広東語の品詞、単語 F1 | 85.79% | 85.22% | 87.61% | 87.03% | 85.37% |
-| 広東語の品詞、タグ付き単語 F1 | 73.33% | 75.46% | 74.79% | 74.50% | 73.73% |
-| `chinese_pos.model`、タグ付き単語 F1 | | | | 51.37% | 45.00% |
+| 広東語の分割 | 85.84% | 83.87% | 87.00% | 86.52% | 85.11% |
+| 広東語の品詞、単語 F1 | 86.07% | 84.31% | 87.42% | 86.89% | 85.18% |
+| 広東語の品詞、タグ付き単語 F1 | 73.71% | 74.72% | 74.43% | 74.29% | 73.43% |
+| `chinese_pos.model`、タグ付き単語 F1 | | | | 51.49% | 45.52% |
 
 D2〜D4 の列は、その文書を除いて学習したモデルの値で、D1 の列は D2、D3、D4 で
 学習したモデルの値です。ほかの話し言葉の広東語でも、この範囲の値を見込んで
@@ -126,36 +126,41 @@ Chinese-HK の行では、D1 と採点する文書の翻訳を除いています
 最も上がったのは立法会（D4、+6.98 ポイント）でした。広東語のデータを 1 回、3 回、
 5 回繰り返したときの差は標準誤差を超えませんでした。5 回が 3 つの中で最良です。
 
+コーパスには、文中の空白を 1 つの単語として残します（issue #594）。空白は 9,017 行のうち 184 行に 283 個
+あり、ほとんどは GSD の文にある、ラテン文字の 2 語の間の空白です。以前は単語を空白で区切っていたので、文中の
+空白が失われ、モデルは `Microsoft` のような語を途中で切っていました（[中国語](chinese.md#学習コーパス)を参照）。
+
 学習データに GSD を含むため、広東語のモデルは、繁体字で書いた書き言葉の標準
 中国語も、中国語のモデルに近い精度で分割します。どちらにとっても held-out である
-UD Chinese-GSD の test split で、`cantonese.model` の単語 F1 は 89.76%
-（`chinese.model` は 90.58%）、`cantonese_pos.model` の単語 F1 は 90.38%、
-タグ付き単語 F1 は 82.11% です。
+UD Chinese-GSD の test split で、`cantonese.model` の単語 F1 は 90.07%
+（`chinese.model` は 90.94%）、`cantonese_pos.model` の単語 F1 は 90.40%、
+タグ付き単語 F1 は 82.14% です。
 
 ## 学習済みモデル
 
 どちらのモデルも、UD Cantonese-HK r2.19 を 5 回繰り返した後に、UD Chinese-GSD
 r2.19 の train split を続けたもので学習しています。ツリーバンク全体は
-`resources/eval/` に `cantonese_hk_test.txt` として
+`resources/eval/` に `cantonese_hk_test.tsv` として
 ありますが、同梱のモデルはこれで学習しています: そこでのスコア（単語 F1 99.90%、
-タグ付き単語 F1 99.43%）は、ほかのテキストに対する見積もりではありません。
+タグ付き単語 F1 99.48%）は、ほかのテキストに対する見積もりではありません。
 見積もりは上の held-out の値です。
 
 ### cantonese.model
 
 - **学習コーパス**: UD Cantonese-HK を 5 回、続けて UD Chinese-GSD の train split
+  （9,017 行、空白保持 TSV コーパス）
 - **学習オプション**: tag-free、ベーステンプレートと `WC`、Averaged Perceptron を
-  30 エポック学習、特徴量ごとに 1 つの重みへ畳み込み、剪定なし（125,426 特徴量）
+  30 エポック学習、特徴量ごとに 1 つの重みへ畳み込み、剪定なし（124,631 特徴量）
   -- 詳しい手順は[モデルを作る](#モデルを作る)を参照
-- **単語 F1（held-out）**: D2〜D4 を合わせて 86.85%、D1 で 85.83%
-- **ファイルサイズ**: 約 3.7 MB
+- **単語 F1（held-out）**: D2〜D4 を合わせて 86.52%、D1 で 85.11%
+- **ファイルサイズ**: 約 3.6 MB
 
 ### cantonese_pos.model
 
 - **アルゴリズム**: 二段構成の単語分割＋品詞推定
 - **stage-2 特徴量セット**: `full`、100 エポック
-- **単語 F1 / タグ付き単語 F1（held-out）**: D2〜D4 を合わせて 87.03% / 74.50%、
-  D1 で 85.37% / 73.73%
+- **単語 F1 / タグ付き単語 F1（held-out）**: D2〜D4 を合わせて 86.89% / 74.29%、
+  D1 で 85.18% / 73.43%
 - **ファイルサイズ**: 約 15.6 MB
 - **詳細**: [事前学習済みモデル](../pre-trained-models.md#cantonese_posmodel)を参照
 
@@ -192,7 +197,7 @@ gsd=$(bash scripts/corpus/download_udtreebank.sh -l zh -o data/cantonese)
 train 分割を続けたものです（[学習データ](#学習データ)を参照）:
 
 ```sh
-litsea corpus convert --format space "$hk" "$hk" "$hk" "$hk" "$hk" "$gsd" data/cantonese/corpus.txt
+litsea corpus convert "$hk" "$hk" "$hk" "$hk" "$hk" "$gsd" data/cantonese/corpus.tsv
 ```
 
 ### 4. モデルを学習する
@@ -200,8 +205,8 @@ litsea corpus convert --format space "$hk" "$hk" "$hk" "$hk" "$hk" "$gsd" data/c
 1 つ目のコマンドが分割モデルを、2 つ目が品詞も付けるモデルを作ります:
 
 ```sh
-litsea train -l cantonese --epochs 30 --tag-free data/cantonese/corpus.txt data/cantonese/cantonese.model
-litsea train -l cantonese --pos --epochs 100 --stage2-features full data/cantonese/corpus.txt data/cantonese/cantonese_pos.model
+litsea train -l cantonese --epochs 30 --tag-free data/cantonese/corpus.tsv data/cantonese/cantonese.model
+litsea train -l cantonese --pos --epochs 100 --stage2-features full data/cantonese/corpus.tsv data/cantonese/cantonese_pos.model
 ```
 
 ### 5. テキストを分割する

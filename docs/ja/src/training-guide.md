@@ -28,30 +28,24 @@ litsea train -l japanese --pos --epochs 50 corpus.tsv my_pos.model
 
 ## 言語ごとの違い
 
-手順はどの言語でも同じです。違うのは次の 2 点です:
-
-1. **`-l`** で、言語ごとの文字種の分類と特徴量テンプレートを選びます（たとえば日本語は、
-   8 種の文字種と、`WC` と `TW` のテンプレートを使います。
-   [言語間の違い](language-support/overview.md#言語間の違い)を参照）。そのため、モデルは
-   その言語にしか使えません
-2. **テキストに空白がある言語は、空白を保持するコーパスの形式を使います**
-   （[言語間の違い](language-support/overview.md#言語間の違い)に一覧があります）。
-   たとえば韓国語と英語は語と語の間に空白を入れて書くので、空白が最も強い境界の手がかりに
-   なります。タイ語は句と句の間に空白を入れます。ベトナム語は音節と音節の間に空白を入れ、
-   その空白は語と語の間だけでなく語の中にもあります。これらのコーパスは、空白をトークンと
-   して残し、トークンをタブで区切ります。`litsea corpus convert` は、`--format space` を
-   付けなければこの形式を書き出します。`litsea train` は、タブの有無からコーパスの形式を
-   判定します
+手順はどの言語でも同じです:
 
 ```sh
-# Text without spaces, such as Chinese
-litsea corpus convert --format space "$conllu_file" corpus.txt
-litsea train -l chinese corpus.txt my.model
-
-# Text with spaces, such as Korean
 litsea corpus convert "$conllu_file" corpus.tsv
 litsea train -l korean corpus.tsv my.model
 ```
+
+`-l` で、言語ごとの文字種の分類と特徴量テンプレートを選びます（たとえば日本語は、
+8 種の文字種と、`WC` と `TW` のテンプレートを使います。
+[言語間の違い](language-support/overview.md#言語間の違い)を参照）。そのため、モデルは
+その言語にしか使えません。
+
+`litsea corpus convert` は、テキストの空白をトークンとして残し、トークンをタブで区切ります。
+たとえば韓国語と英語は語と語の間に空白を入れて書くので、空白が最も強い境界の手がかりに
+なります。タイ語は句と句の間に空白を入れます。ベトナム語は音節と音節の間に空白を入れ、
+その空白は語と語の間だけでなく語の中にもあります。中国語と日本語のテキストには、ラテン文字の
+語の間に空白があります。`--format space` を付けると、これらの空白は失われます（[コーパスの
+準備](training-guide/preparing-corpus.md#空白保持-tsv-コーパス)を参照）。
 
 同梱モデルのコーパスには、さらに手順を加えたものがあります:
 

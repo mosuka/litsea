@@ -256,10 +256,21 @@ Without a dictionary, or when no registered word occurs in the sentence,
 the decisions are the model's alone. See [Segmenter: User
 Dictionary](../litsea/segmenter.md#user-dictionary) for the full semantics.
 
+## Spaces
+
+In Japanese, Chinese, Thai, Classical Chinese, Cantonese and Classical Tibetan, a sentence
+with a space has a step after that of the user dictionary (issue #594): a boundary
+is forced on both sides of every whitespace character, where the dictionary left the gap
+free. On a tag-dependent model, these decisions enter the tag history, as those of
+the dictionary do. A space is marked in the character table of these languages like a
+character that is not stable under NFC, so a sentence without one skips the step after the
+check that it needs anyway. See [Spaces in Languages Written without
+Them](../language-support/overview.md#spaces-in-languages-written-without-them).
+
 ## Emoji
 
 A sentence with an emoji of several characters (`👍🏽`, `🇯🇵`, `👩‍💻`) has a step
-after that of the user dictionary (issue #591): the positions inside the emoji
+after these two (issue #591): the positions inside the emoji
 that are still free are no boundaries of the output. Their decisions by the
 model still enter the tag history, so this changes no other position. Only a sentence with a
 character that is not stable under NFC or that is part of such an emoji is

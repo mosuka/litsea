@@ -1433,7 +1433,7 @@ fn test_help() {
         (&["corpus", "convert", "--help"], "trains both kinds of model"),
         (
             &["corpus", "augment", "--help"],
-            "Language of the corpus: japanese, english, thai, classical_chinese, vietnamese, french, \
+            "Language of the corpus: japanese, chinese, english, thai, classical_chinese, vietnamese, french, \
              classical_tibetan, spanish, portuguese, russian, german, indonesian, hebrew, \
              turkish, romanian, dutch, czech, italian, polish",
         ),
@@ -1469,8 +1469,8 @@ fn test_help() {
         ),
         (
             &["corpus", "augment", "--help"],
-            "a word of another script (Thai, Classical Chinese, Classical Tibetan). The corpus \
-             must have tags [default: 100]",
+            "a word of another script (Chinese, Thai, Classical Chinese, Classical Tibetan). The \
+             corpus must have tags [default: 100, and 200 for Chinese]",
         ),
         (&["corpus", "join", "--help"], "[default: 0.25]"),
     ] {
@@ -3445,7 +3445,7 @@ fn test_corpus_seed() {
     }
 }
 
-/// Three languages written without spaces have sentences with a word of another
+/// Four languages written without spaces have sentences with a word of another
 /// script in the place of a noun, and the corpus need not have a space.
 #[test]
 fn test_corpus_augment_other_scripts() {
@@ -3473,6 +3473,11 @@ fn test_corpus_augment_other_scripts() {
     let none = ["--other-scripts", "0"];
     let (same, stderr) = augment("lzh", &sentences, &none);
     assert_eq!((&*same, &*stderr), (&*sentences, "Sentences: 50\n"));
+
+    // Chinese has more of them, with the tag of its treebank.
+    let (all, stderr) = augment("zh", &sentences, &[]);
+    assert_eq!(stderr, "Sentences: 50\nAdded with other scripts: 200\n");
+    assert_eq!(all.lines().filter(|line| line.ends_with("/X\t曰/VERB\t不/ADV")).count(), 200);
 
     // Half of the words have the mark of Tibetan, and none that of Thai.
     let sentence = "མི་/NOUN\tཡོད་/VERB\t།/PUNCT\t \t།/PUNCT\n";
@@ -3558,8 +3563,8 @@ fn test_corpus_augment_and_join_errors() {
         (&["augment", "-l", "en", &*spaced], "required arguments were not provided"),
         (&["augment", &*spaced, &*out], "--language <LANGUAGE>"),
         (
-            &["augment", "-l", "zh", &*spaced, &*out],
-            "there is nothing to add for chinese, only for japanese, english, thai, classical_chinese, \
+            &["augment", "-l", "yue", &*spaced, &*out],
+            "there is nothing to add for cantonese, only for japanese, chinese, english, thai, classical_chinese, \
              vietnamese, french, classical_tibetan, spanish, portuguese, russian, german, \
              indonesian, hebrew, turkish, romanian, dutch, czech, italian, polish",
         ),
@@ -3623,7 +3628,8 @@ fn test_corpus_augment_and_join_errors() {
         ),
         (
             &["augment", "-l", "fr", "--other-scripts", "0", &*spaced, &*out],
-            "--other-scripts is for thai, classical_chinese, classical_tibetan, not for french",
+            "--other-scripts is for chinese, thai, classical_chinese, classical_tibetan, not for \
+             french",
         ),
         // It has words of its own language, but not one in each column.
         (
@@ -3637,8 +3643,8 @@ fn test_corpus_augment_and_join_errors() {
         ),
         (
             &["augment", "-l", "lzh", &*tagged, &*out],
-            "tagged.tsv: no sentence of up to 100 words has a noun or a name; `--other-scripts 0` \
-             adds none",
+            "tagged.tsv: no sentence of up to 100 words has a noun or a name that stands apart from \
+             digits and words of other scripts; `--other-scripts 0` adds none",
         ),
         (
             &["augment", "-l", "th", "--open-ends", "0", &*spaced, &*out],

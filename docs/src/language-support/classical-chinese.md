@@ -7,8 +7,8 @@ Litsea supports word segmentation and POS tagging of Classical Chinese
 
 In Kyoto nearly every word is one character: 361,465 of the 374,560 words
 of the train split (96.50%). The modern Chinese models do not fit this
-text. On the Kyoto test split, `chinese.model` scores 44.37% Word F1 and
-`chinese_pos.model` 44.57% Word F1 and 18.38% Tagged Word F1, while
+text. On the Kyoto test split, `chinese.model` scores 43.86% Word F1 and
+`chinese_pos.model` 44.58% Word F1 and 18.62% Tagged Word F1, while
 cutting after every character scores 95.35%.
 
 ## Character Types
@@ -145,6 +145,13 @@ augment` therefore adds 100 sentences with a made-up word, such as `Ухнп`, i
 a noun or a name. With them, `classical_chinese.model` keeps 99.9% of the words of the
 test whole, and `classical_chinese_pos.model` all of them (issue #591; see [Words of Other
 Scripts](overview.md#words-of-other-scripts)).
+
+The text has next to no spaces either, so the models joined a space to the Latin word next to it.
+The segmenter therefore makes every space a token of its own (issue #594; see [Spaces in
+Languages Written without
+Them](overview.md#spaces-in-languages-written-without-them)). Of Latin names with a space,
+`classical_chinese.model` cut 5.2% right before and 89.4% with it. What is left is mostly the period
+of an initial (`K.`), which becomes a token of its own.
 
 ## Pre-trained Models
 

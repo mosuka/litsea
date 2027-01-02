@@ -81,7 +81,6 @@ https://github.com/mosuka/litsea/releases/download/<tag>/litsea-japanese_pos-<ta
 参照できるモデルは UD Korean-GSD の基準をほぼ決定的に解決できます -- これが
 韓国語の特徴量数・ファイルサイズが小さいままである理由でもあります（モデルが
 学習すべき曖昧性がほとんど残っていないため）。
-中国語は空白を使わずに表記されるため、プロトコルは従来のままです。
 
 さらに韓国語モデルは **16 個のタグ依存特徴量テンプレート**
 （`UP*`/`BP*`/`UQ*`/`BQ*`/`TQ*`。直前 1〜3 文字の境界判定結果を参照する）を
@@ -127,11 +126,11 @@ held-out の単語 F1 は韓国語のほぼ決定的な 99.91% を下回りま�
 | プロパティ | 値 |
 |----------|-------|
 | 言語 | 中国語（簡体字・繁体字） |
-| 学習コーパス | UD Chinese-GSD + UD Chinese-GSDSimp |
+| 学習コーパス | UD Chinese-GSD + UD Chinese-GSDSimp に、別の文字の語のある 200 文を足したもの（8,194 行、空白保持 TSV コーパス） |
 | エポック数 | 150 |
-| 剪定後の特徴量数 | \|重み\| 上位 60,000（2 回目の学習の後は 58,831） |
-| 単語 F1（held-out） | 90.58%（GSD、繁体字）/ 90.63%（GSDSimp、簡体字） |
-| 境界 F1（held-out） | 95.52% / 95.59% |
+| 剪定後の特徴量数 | \|重み\| 上位 60,000（2 回目の学習の後は 59,040） |
+| 単語 F1（held-out） | 90.94%（GSD、繁体字）/ 91.05%（GSDSimp、簡体字） |
+| 境界 F1（held-out） | 95.71% / 95.82% |
 | ファイルサイズ | 約 1.7 MB |
 
 UD Chinese-GSDSimp は UD Chinese-GSD の文を簡体字に変換したものです。中国語の
@@ -141,7 +140,9 @@ UD Chinese-GSDSimp は UD Chinese-GSD の文を簡体字に変換したもので
 合わせたモデルは異なる特徴量が多く、80,000 個に剪定したモデルは 90.46% と 90.33% でした。
 `--prune` が 2 回目の学習をするようになってからは、60,000 個で dev の最良値から
 1 標準誤差（約 0.27 ポイント）以内に収まります（issue #504。
-[剪定](training-guide/training-models.md#剪定)を参照）。
+[剪定](training-guide/training-models.md#剪定)を参照）。コーパスにテキストの空白を残すまでは、
+`Microsoft` のような語を途中で切っていました（issue #594。[中国語](language-support/chinese.md#学習コーパス)を
+参照）。
 
 ### thai.model
 
@@ -216,12 +217,12 @@ dev 分割での選択は[ベトナム語](language-support/vietnamese.md)を参
 | プロパティ | 値 |
 |----------|-------|
 | 言語 | 広東語（粵語） |
-| 学習コーパス | UD Cantonese-HK を 5 回、続けて UD Chinese-GSD の train 分割 |
+| 学習コーパス | UD Cantonese-HK を 5 回、続けて UD Chinese-GSD の train 分割（空白保持 TSV コーパス） |
 | エポック数 | 30 |
 | 特徴量テンプレート | タグなし（pointwise）、中国語と同じくベーステンプレートと `WC`: `TW`、`QW` なし |
-| 剪定後の特徴量数 | 剪定なし（125,426 特徴量） |
-| 単語 F1（held-out） | 3 つの文書を 1 つずつ学習から除いて合わせた値で 86.85%。どの選択にも使わなかった 4 つ目の文書で 85.83% |
-| ファイルサイズ | 約 3.7 MB |
+| 剪定後の特徴量数 | 剪定なし（124,631 特徴量） |
+| 単語 F1（held-out） | 3 つの文書を 1 つずつ学習から除いて合わせた値で 86.52%。どの選択にも使わなかった 4 つ目の文書で 85.11% |
+| ファイルサイズ | 約 3.6 MB |
 
 UD Cantonese-HK には test 分割しかないため、同梱のモデルはツリーバンク全体で
 学習しており、held-out の値は、同じ方法でその一部から学習したモデルで測った
@@ -810,11 +811,9 @@ UD Chinese-GSD の train 分割を学習データに含め、それぞれの側�
 held-out 行は UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB テスト分割に対して `litsea evaluate` で測定した
 単語 / タグ付き単語 F1 です（[モデルの評価](training-guide/evaluating-models.md)を
 参照）。広東語の行は、`cantonese.model` と同じく、UD Cantonese-HK の文書を学習から
-除いて測ったもので、ラオ語の行は HVULao_NLP の test 分割で、フランス語の行は UD French-GSD の test 分割で、スペイン語の行は UD Spanish-GSD と Spanish-AnCora の test 分割で、ポルトガル語の行は UD Portuguese-Alienista と -Porttinari の test 分割で、ロシア語の行は UD Russian-GSD と -Taiga の test 分割で、ドイツ語の行は UD German-PUD と、UD German-GSD の test 分割で、ペルシア語の行は UD Persian-PerDT の test 分割で、インドネシア語の行は UD Indonesian-PUD と、UD Indonesian-GSD と -CSUI の test 分割で、ヘブライ語の行は UD Hebrew-IAHLTwiki と -IAHLTknesset の test 分割で、トルコ語の行は UD Turkish-PUD と、UD Turkish-BOUN の test 分割で、ルーマニア語の行は UD Romanian-RRT と -SiMoNERo の test 分割で、オランダ語の行は UD Dutch-LassySmall と -Alpino の test 分割で、チェコ語の行は UD Czech-PUD と、UD Czech-CAC の test 分割で、イタリア語の行は UD Italian-PUD と、UD Italian-ParlaMint、-MarkIT、-TWITTIRO の test 分割で、ヒンディー語の行は UD Hindi-PUD で、アラビア語の行は UD Arabic-PUD で、アフリカーンス語の行は UD Afrikaans-AfriBooms で、マラーティー語の行は UD Marathi-UFAL で、ポーランド語の行は UD Polish-PUD と NKJP1M-SGJP の学習から除いたテキストで、古典チベット語の行は `classical_tibetan.model` と同じく学習から除いたテキストで測ったものです。日本語や中国語のような言語は空白を使わずに表記される
-ため、コーパスと実際の入力は同一のものです。ほかの言語のテキストには、語と語の間（韓国語、英語）、
-音節と音節の間（ベトナム語）、句と句の間（タイ語）などに空白があります。これらの言語（[言語間の違い](language-support/overview.md#言語間の違い)を参照）は
-**空白保持**コーパス（issue #198）で学習・評価して
-いるため、以下の数値も同様に実運用の数値です。
+除いて測ったもので、ラオ語の行は HVULao_NLP の test 分割で、フランス語の行は UD French-GSD の test 分割で、スペイン語の行は UD Spanish-GSD と Spanish-AnCora の test 分割で、ポルトガル語の行は UD Portuguese-Alienista と -Porttinari の test 分割で、ロシア語の行は UD Russian-GSD と -Taiga の test 分割で、ドイツ語の行は UD German-PUD と、UD German-GSD の test 分割で、ペルシア語の行は UD Persian-PerDT の test 分割で、インドネシア語の行は UD Indonesian-PUD と、UD Indonesian-GSD と -CSUI の test 分割で、ヘブライ語の行は UD Hebrew-IAHLTwiki と -IAHLTknesset の test 分割で、トルコ語の行は UD Turkish-PUD と、UD Turkish-BOUN の test 分割で、ルーマニア語の行は UD Romanian-RRT と -SiMoNERo の test 分割で、オランダ語の行は UD Dutch-LassySmall と -Alpino の test 分割で、チェコ語の行は UD Czech-PUD と、UD Czech-CAC の test 分割で、イタリア語の行は UD Italian-PUD と、UD Italian-ParlaMint、-MarkIT、-TWITTIRO の test 分割で、ヒンディー語の行は UD Hindi-PUD で、アラビア語の行は UD Arabic-PUD で、アフリカーンス語の行は UD Afrikaans-AfriBooms で、マラーティー語の行は UD Marathi-UFAL で、ポーランド語の行は UD Polish-PUD と NKJP1M-SGJP の学習から除いたテキストで、古典チベット語の行は `classical_tibetan.model` と同じく学習から除いたテキストで測ったものです。テキストには、語と語の間（韓国語、英語）、
+音節と音節の間（ベトナム語）、句と句の間（タイ語）、ラテン文字の語の間（日本語、中国語）などに空白があります。
+どのモデルも**空白保持**コーパス（issue #198）で学習・評価しているため、以下の数値は実際のテキストでの数値です。
 「stage-2 特徴量セット」は単語単位テンプレートの選択
 （`fast`、`balanced`、`full`。[モデルの学習](training-guide/training-models.md#単語分割と品詞推定)を参照）
 で、[二段構成タグ付け](algorithm/two-stage-tagging.md#stage-2-特徴量セットの選び方)の
@@ -883,11 +882,11 @@ dev split では 5 エポックと 20 エポックも互角でした（issue #46
 | プロパティ | 値 |
 |----------|-------|
 | 言語 | 中国語（簡体字・繁体字） |
-| 学習コーパス | UD Chinese-GSD + UD Chinese-GSDSimp（各 3,997 文） |
+| 学習コーパス | UD Chinese-GSD + UD Chinese-GSDSimp（各 3,997 文）に、`chinese.model` と同じ 200 文を足したもの |
 | エポック数 | 50 |
 | stage-2 特徴量セット | `balanced` |
-| 単語 F1（held-out） | 90.77%（GSD、繁体字）/ 90.68%（GSDSimp、簡体字） |
-| タグ付き単語 F1（held-out） | 82.15% / 82.12% |
+| 単語 F1（held-out） | 90.97%（GSD、繁体字）/ 90.95%（GSDSimp、簡体字） |
+| タグ付き単語 F1（held-out） | 82.29% / 82.18% |
 | スループット | 8.72M chars/s（同じ実行で以前のモデルは 8.99M。issue #331） |
 | ファイルサイズ | 約 12 MB |
 
@@ -1023,8 +1022,8 @@ dev 分割では、20〜30 エポックまで向上し続けました。Kyoto �
 | 学習コーパス | UD Cantonese-HK（1,004 文）を 5 回、続けて UD Chinese-GSD の train 分割（3,997 文） |
 | エポック数 | 100 |
 | stage-2 特徴量セット | `full` |
-| 単語 F1（held-out） | 3 つの文書を 1 つずつ学習から除いて合わせた値で 87.03%。4 つ目の文書で 85.37% |
-| タグ付き単語 F1（held-out） | 合わせた値で 74.50%。4 つ目の文書で 73.73% |
+| 単語 F1（held-out） | 3 つの文書を 1 つずつ学習から除いて合わせた値で 86.89%。4 つ目の文書で 85.18% |
+| タグ付き単語 F1（held-out） | 合わせた値で 74.29%。4 つ目の文書で 73.43% |
 | スループット | 未計測。同じテキストで、タグ付けの命令数は `chinese_pos.model` の 1.31 倍、読み込みの命令数は 1.15 倍（[二段構成タグ付け](algorithm/two-stage-tagging.md#実測の品質とスループット)を参照） |
 | ファイルサイズ | 約 15.6 MB |
 

@@ -112,7 +112,7 @@ bias + sum(weights of the features of the position)
 | thai.model | 約 581 KB | UD Thai-TUD |
 | classical_chinese.model | 約 564 KB | UD Classical_Chinese-Kyoto |
 | vietnamese.model | 約 731 KB | UD Vietnamese-VTB |
-| cantonese.model | 約 3.7 MB | UD Cantonese-HK + Chinese-GSD |
+| cantonese.model | 約 3.6 MB | UD Cantonese-HK + Chinese-GSD |
 | lao.model | 約 3.1 MB | HVULao_NLP |
 | french.model | 約 255 KB | UD French-GSD + French-ParisStories + French-Rhapsodie |
 | classical_tibetan.model | 約 3.7 MB | Tibetan in Digital Communication |

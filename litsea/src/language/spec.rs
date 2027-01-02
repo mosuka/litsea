@@ -55,4 +55,16 @@ pub(crate) struct LanguageSpec {
     /// space one by one (each decision depends on the previous ones) and
     /// gets only the boundaries at the edges and in runs.
     pub(super) joint_spaces: bool,
+    /// Whether a space is always a word of its own (issue #594): the segmenter
+    /// puts a boundary on both sides of every whitespace character, unless the
+    /// user dictionary has a word with the space inside.
+    ///
+    /// True for the languages that are written without spaces between the
+    /// words, and whose corpora have no word with a space inside. Their text
+    /// has spaces in few places, such as between the words of a foreign name,
+    /// and a model sees too few of them to decide every one right. Lao is
+    /// written without spaces as well, but has such words (`Los Angeles`). Not
+    /// to be set together with `joint_spaces`, which leaves the decision to the
+    /// model.
+    pub(super) separate_spaces: bool,
 }

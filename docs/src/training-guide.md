@@ -28,33 +28,26 @@ model.
 
 ## Per-Language Differences
 
-The steps are the same for all languages. Two things differ:
-
-1. **`-l`** selects the language's character-type classification and feature
-   templates (Japanese has 8 character types and the `WC` and `TW`
-   templates, for example; see [How Languages
-   Differ](language-support/overview.md#how-languages-differ)). A model
-   therefore works for its language only.
-2. **Languages whose text has spaces use the space-preserving corpus
-   format** ([How Languages
-   Differ](language-support/overview.md#how-languages-differ) lists them).
-   Korean and English, for example, are written with spaces between words,
-   and those spaces are the strongest boundary signal; Thai has spaces
-   between phrases; Vietnamese puts a space between syllables, inside words
-   as well as between them. Their corpora keep the spaces as tokens, with
-   tabs between the tokens, which is what `litsea corpus convert` writes
-   without `--format space`. `litsea train` sees from the tabs which format a
-   corpus has.
+The steps are the same for all languages:
 
 ```sh
-# Text without spaces, such as Chinese
-litsea corpus convert --format space "$conllu_file" corpus.txt
-litsea train -l chinese corpus.txt my.model
-
-# Text with spaces, such as Korean
 litsea corpus convert "$conllu_file" corpus.tsv
 litsea train -l korean corpus.tsv my.model
 ```
+
+`-l` selects the language's character-type classification and feature
+templates (Japanese has 8 character types and the `WC` and `TW`
+templates, for example; see [How Languages
+Differ](language-support/overview.md#how-languages-differ)). A model
+therefore works for its language only.
+
+`litsea corpus convert` keeps the spaces of the text as tokens, with tabs
+between the tokens. Korean and English, for example, are written with spaces
+between words, and those spaces are the strongest boundary signal; Thai has
+spaces between phrases; Vietnamese puts a space between syllables, inside
+words as well as between them; and Chinese and Japanese text has them between
+words in Latin letters. With `--format space` they are lost (see [Preparing a
+Corpus](training-guide/preparing-corpus.md#space-preserving-tsv-corpus)).
 
 The corpora of some bundled models have further steps:
 

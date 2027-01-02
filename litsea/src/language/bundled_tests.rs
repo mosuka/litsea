@@ -158,8 +158,7 @@ fn is_tag_dependent(line: &str) -> bool {
 #[test]
 fn test_the_documentation_has_the_properties_of_every_language() {
     // The other pages link to this table instead of naming the languages. The
-    // properties come from the settings and from the bundled models: a space
-    // is a word of the lexicon only if the training corpus kept the spaces.
+    // properties come from the settings and from the bundled models.
     for (path, yes, no) in [
         ("docs/src/language-support/overview.md", "Yes", "No"),
         ("docs/ja/src/language-support/overview.md", "はい", "いいえ"),
@@ -170,7 +169,6 @@ fn test_the_documentation_has_the_properties_of_every_language() {
             .map(|language| {
                 let spec = language.spec();
                 let segmentation = bundled::read(&format!("models/{language}.model"));
-                let two_stage = bundled::read(&format!("models/{language}_pos.model"));
                 let cells = [
                     spec.templates.wc,
                     spec.templates.tw,
@@ -179,7 +177,7 @@ fn test_the_documentation_has_the_properties_of_every_language() {
                     spec.templates.wd,
                     spec.templates.kw,
                     spec.user_words_at_unit_boundaries,
-                    two_stage.lines().any(|line| line.starts_with(" \t")),
+                    spec.separate_spaces,
                     !segmentation.lines().any(is_tag_dependent),
                 ]
                 .map(|cell| if cell { yes } else { no });
@@ -189,6 +187,18 @@ fn test_the_documentation_has_the_properties_of_every_language() {
             .collect();
         assert_complete(path, &missing);
     }
+}
+
+#[test]
+fn test_the_bundled_models_are_trained_on_text_with_spaces() {
+    // A space is a word of the lexicon only if the corpus kept the spaces of the
+    // text. Without them, words such as `Microsoft` are cut (issue #594).
+    let missing: Vec<String> = Language::ALL
+        .iter()
+        .map(|language| format!("models/{language}_pos.model"))
+        .filter(|path| !bundled::read(path).lines().any(|line| line.starts_with(" \t")))
+        .collect();
+    assert_complete("the corpora with spaces", &missing);
 }
 
 #[test]

@@ -388,8 +388,8 @@
     Polish), and
     adds sentences from which a model learns
     common titles (`Prof.`, `Sra.`), initials and other abbreviations (#501). To
-    the corpora of Thai, Classical Chinese and Classical Tibetan it adds sentences
-    with a word of another script (`--other-scripts`), and to that of Japanese
+    the corpora of Thai, Classical Chinese, Classical Tibetan (#591) and Chinese (#594) it
+    adds sentences with a word of another script (`--other-scripts`), and to that of Japanese
     sentences without their full stop (`--open-ends`) (#591)
   - `join` puts some sentences into one line, for training, or for scoring a
     model on lines of several sentences (#501)
@@ -460,14 +460,15 @@
   | Model | File size | Word F1 on the test split |
   |-------|-----------|---------------------------|
   | `japanese.model` | 1.2 MB (2.5 MB) | 97.18% (97.20%) |
-  | `chinese.model` | 1.7 MB (2.3 MB) | 90.58% (90.46%), Simplified 90.63% (90.33%) |
+  | `chinese.model` | 1.7 MB (2.3 MB) | 90.94% (90.46%), Simplified 91.05% (90.33%) |
   | `english.model` | 196 KB (266 KB) | 98.52% (98.59%) |
   | `thai.model` | 580 KB (1.2 MB) | 88.63% (89.05%) |
   | `classical_chinese.model` | 567 KB (1.2 MB) | 98.32% (98.31%) |
 
   In parentheses are the values of 0.20.0. The scores are those after the change
   for words of other scripts (#591, below), for which all of these but
-  `english.model` are trained once more.
+  `english.model` are trained once more, and for `chinese.model` also after that
+  for words in Latin letters (#594).
 
 - The English, Korean and Vietnamese models, for segmentation and POS, are
   trained with some of the training sentences joined into one line, as are the
@@ -504,9 +505,10 @@
   `_pos` or `_pos_spaced` in their names are gone: the tagged words are now in
   the file without it. So are `korean_gsd_test_pos.txt` and
   `english_ewt_test_pos.txt`, which had no spaces and served only to measure
-  the models from before #198. `japanese_gsd_test.tsv` has the spaces of its
-  text as words of their own, as the files of the languages with spaces have
-  (#591).
+  the models from before #198. `japanese_gsd_test.tsv` (#591),
+  `chinese_gsd_test.tsv`, `chinese_gsdsimp_test.tsv` and `cantonese_hk_test.tsv`
+  (#594) have the spaces of their text as words of their own, as the files of the
+  languages with spaces have.
 
 - The page of each language has the commands that make its two bundled models,
   from the download of the data to the segmentation of a text, to copy and run
@@ -765,19 +767,35 @@
   in Latin letters such as `Shakespeare` whole, which `japanese.model` cut into `Shakes`
   and `peare`: the corpus had lost the spaces between two such words, and now
   has them.
-- For these three changes, 38 of the bundled models are trained again with the same
+- The Chinese and Cantonese models keep words in Latin letters whole, and cut names
+  at their spaces (#594): `我在Microsoft工作。` had `Micros` and `oft`, and `Michael
+  Jackson` was one word, or `Michael J` and `ackson`. Their corpora had lost the spaces of
+  the text, as that of Japanese had, and now have them, and that of Chinese has 200 more
+  sentences with a word of another script. `Michael J. Fox` is now `Michael`, `J.` and
+  `Fox`, with a space between them. `chinese.model`, `chinese_pos.model`, `cantonese.model` and
+  `cantonese_pos.model` are trained again with the same settings. On the test splits, whose
+  files now have the spaces too, the word F1 of `chinese.model` is 90.94% (90.50% before) and
+  91.05% for Simplified characters (90.56%). That of Cantonese models on documents held out of
+  training is 86.52% (86.84%); over nine orders of the corpus, the mean change was -0.11 points.
+  A mark such as the `&` of `AT&T` is not in these corpora, and is cut more often than before.
+- A space is always a token of its own in Japanese, Chinese, Thai, Classical Chinese,
+  Cantonese and Classical Tibetan, with any model (#594), unless a word of a user dictionary has
+  it inside. The segmenter puts the boundaries there itself. Before, the model decided, and joined
+  some spaces to a word, such as the full-width ones in Thai and Classical Tibetan, and most of those
+  next to a Latin word in Classical Chinese. In text without spaces nothing changes.
+- For the changes of #591, 38 of the bundled models are trained again with the same
   settings, those of the 19 languages other than Afrikaans, Czech, Dutch, English,
   Italian, Marathi, Persian, Turkish and Vietnamese, whose models are the same as before.
   The word F1 on the test splits changed by 0.1 points or less for most of them. It is
   lower for `thai.model`, 88.63% (89.00%), which is within the range of models
-  that differ only in the order of the training sentences, and for `chinese.model`, 90.58%
-  (90.73%). Word and tagged word F1 of the POS models of 0.20.0 are now, with the
-  values before in parentheses:
+  that differ only in the order of the training sentences. Word and tagged word F1 of the POS
+  models of 0.20.0 are now, with the values before in parentheses, and for Chinese with the
+  change of #594:
 
   | Model | Word F1 | Tagged Word F1 |
   |-------|---------|----------------|
   | `japanese_pos.model` | 97.19% (97.12%) | 93.16% (93.20%) |
-  | `chinese_pos.model` | 90.77% (90.70%) | 82.15% (81.99%) |
+  | `chinese_pos.model` | 90.97% (90.70%) | 82.29% (81.99%) |
   | `thai_pos.model` | 89.12% (89.09%) | 78.06% (77.79%) |
   | `classical_chinese_pos.model` | 98.03% (98.04%) | 87.72% (87.83%) |
 

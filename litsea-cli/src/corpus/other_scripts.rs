@@ -4,9 +4,10 @@
 //! one word, as `Сергей` is in an English sentence. The segmenter gives them the
 //! character types of Latin letters, and a model learns from those of its corpus that
 //! they belong together. The corpora of Thai, Classical Chinese and Classical Tibetan
-//! have next to none, and models trained on them alone cut such words.
+//! have next to none, and models trained on them alone cut such words. That of Chinese
+//! has them, but few stand before `是`, and a model joins the two (issue #594).
 
-use super::abbreviations::places;
+use super::abbreviations::{Place, places};
 use super::random::Random;
 use super::{Line, Token};
 
@@ -46,12 +47,26 @@ pub(super) fn word(scripts: &[Script], random: &mut Random) -> String {
     capital.chain(others).collect()
 }
 
+/// Returns whether a word put at `index` has no digit and no letter of another script
+/// right before or after it. A treebank keeps `160cm` and `3D` whole, and a boundary
+/// there would teach a model to cut them (issue #594).
+fn stands_apart(line: &Line, index: usize) -> bool {
+    let is_near = |c: char| {
+        let small = c.to_lowercase().next().unwrap_or(c);
+        c.is_numeric() || SCRIPTS.iter().any(|&(first, last)| (first..=last).contains(&small))
+    };
+    let before = index.checked_sub(1).and_then(|i| line[i].word.chars().next_back());
+    let after = line.get(index + 1).and_then(|token| token.word.chars().next());
+    !before.is_some_and(is_near) && !after.is_some_and(is_near)
+}
+
 /// Makes copies of sentences with a word of another script in the place of a noun or a
-/// name. Three in ten have no capital.
+/// name, where it [stands apart](stands_apart). Three in ten have no capital.
 ///
 /// # Arguments
 /// * `lines` - The corpus, with tags.
 /// * `copies` - How many to make.
+/// * `tag` - The tag of the words: the one that the corpus gives to those it has.
 /// * `mark` - A mark that the language has between syllables. Half of the words get it.
 /// * `random` - The random choices.
 ///
@@ -60,24 +75,35 @@ pub(super) fn word(scripts: &[Script], random: &mut Random) -> String {
 pub(super) fn additions<'a>(
     lines: &[Line<'a>],
     copies: usize,
+    tag: Upos,
     mark: Option<char>,
     random: &mut Random,
 ) -> Result<Vec<Line<'a>>, String> {
     let places = places(lines, |line, index| {
         line.len() <= MOST_WORDS && matches!(line[index].tag, Some(Upos::NOUN | Upos::PROPN))
     });
-    if places.is_empty() {
-        return Err(format!("no sentence of up to {MOST_WORDS} words has a noun or a name"));
+    let fits = |&(line, index): &Place| stands_apart(&lines[line], index);
+    if !places.iter().any(fits) {
+        return Err(format!(
+            "no sentence of up to {MOST_WORDS} words has a noun or a name that stands apart from \
+             digits and words of other scripts"
+        ));
     }
     let copy = |_| {
-        let &(line, index) = random.choice(&places);
+        // Few places do not fit, so the first choice nearly always does.
+        let (line, index) = loop {
+            let place = *random.choice(&places);
+            if fits(&place) {
+                break place;
+            }
+        };
         let mut line = lines[line].clone();
         let mut word = word(SCRIPTS, random);
         if random.chance(0.3) {
             word = word.to_lowercase();
         }
         word.extend(mark.filter(|_| random.chance(0.5)));
-        line[index] = Token::new(word, Some(Upos::PROPN));
+        line[index] = Token::new(word, Some(tag));
         line
     };
     Ok((0..copies).map(copy).collect())
@@ -122,13 +148,13 @@ mod tests {
         let lines =
             ["子/NOUN\t曰/VERB", "孔子/PROPN\t行/VERB\t也/PART", "行/VERB", &long].map(line);
         let mut kinds = BTreeSet::new();
-        for new in additions(&lines, 500, None, &mut Random::new(0, "test")).unwrap() {
+        for new in additions(&lines, 500, Upos::X, None, &mut Random::new(0, "test")).unwrap() {
             // The first two sentences, with another name
             let own = lines.iter().position(|own| own.len() == new.len() && own[1..] == new[1..]);
             let own = own.unwrap_or_else(|| panic!("{new:?}"));
             let word = &new[0].word;
             assert!(own < 2 && *word != lines[own][0].word, "{new:?}");
-            assert_eq!(new[0].tag, Some(Upos::PROPN));
+            assert_eq!(new[0].tag, Some(Upos::X));
             assert!(word.chars().count() >= 2 && word.chars().all(char::is_alphabetic), "{word}");
             kinds.insert((own, word.is_ascii(), word.chars().any(char::is_uppercase)));
         }
@@ -138,7 +164,9 @@ mod tests {
     #[test]
     fn test_additions_with_a_mark() {
         let lines = [line("བླ་མ་/NOUN\tལ་/ADP")];
-        let new = additions(&lines, 400, Some('\u{0F0B}'), &mut Random::new(0, "test")).unwrap();
+        let new =
+            additions(&lines, 400, Upos::PROPN, Some('\u{0F0B}'), &mut Random::new(0, "test"))
+                .unwrap();
         let with_mark = new.iter().filter(|line| line[0].word.ends_with('\u{0F0B}')).count();
         // Five standard deviations, of 10 each
         assert!((150..=250).contains(&with_mark), "{with_mark}");
@@ -152,7 +180,40 @@ mod tests {
     fn test_additions_without_a_place() {
         let long = vec!["甲/NOUN"; MOST_WORDS + 1].join("\t");
         let lines = ["行/VERB", &long].map(line);
-        let message = additions(&lines, 1, None, &mut Random::new(0, "test")).unwrap_err();
-        assert_eq!(message, "no sentence of up to 100 words has a noun or a name");
+        let message =
+            additions(&lines, 1, Upos::PROPN, None, &mut Random::new(0, "test")).unwrap_err();
+        let expected = "no sentence of up to 100 words has a noun or a name that stands apart \
+                        from digits and words of other scripts";
+        assert_eq!(message, expected);
+        let lines = [line("5/NUM\t月/NOUN\t來/VERB")];
+        let message = additions(&lines, 1, Upos::X, None, &mut Random::new(0, "test")).unwrap_err();
+        assert_eq!(message, expected);
+    }
+
+    #[test]
+    fn test_additions_stand_apart() {
+        // In these, only `乙` is not next to a digit or a letter of another script.
+        for text in [
+            "5/NUM\t甲/NOUN\t和/CCONJ\t乙/NOUN",
+            "乙/NOUN\t和/CCONJ\t甲/NOUN\t２/NUM\t。/PUNCT",
+            "3D/X\t甲/NOUN\t和/CCONJ\t乙/NOUN",
+            "Сергей/X\t甲/NOUN\t和/CCONJ\t乙/NOUN",
+            "乙/NOUN\t和/CCONJ\t甲/NOUN\tאב/X",
+        ] {
+            let lines = [line(text)];
+            let own = &lines[0];
+            let index = own.iter().position(|token| token.word == "乙").unwrap();
+            for new in additions(&lines, 100, Upos::X, None, &mut Random::new(0, "test")).unwrap() {
+                let changed: Vec<usize> = (0..own.len()).filter(|&i| new[i] != own[i]).collect();
+                assert_eq!(changed, [index], "{new:?}");
+            }
+        }
+        // A space between them, or a number in the letters of the language, is no matter.
+        for text in ["5/NUM\t \t甲/NOUN", "五/NUM\t甲/NOUN", "「/PUNCT\t甲/NOUN\t」/PUNCT"] {
+            assert!(
+                additions(&[line(text)], 1, Upos::X, None, &mut Random::new(0, "test")).is_ok(),
+                "{text}"
+            );
+        }
     }
 }

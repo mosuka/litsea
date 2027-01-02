@@ -87,13 +87,8 @@ conllu_file=$(bash scripts/corpus/download_udtreebank.sh -l ja -o /tmp)
 [`litsea corpus convert`](../litsea-cli/corpus.md#corpus-convert) で、ツリーバンクの CoNLL-U ファイルからコーパスを作ります:
 
 ```sh
-# 英語など、空白のあるテキスト
 conllu_file=$(bash scripts/corpus/download_udtreebank.sh -l en -o /tmp)
 litsea corpus convert "$conllu_file" en_corpus.tsv
-
-# 中国語など、空白のないテキスト
-conllu_file=$(bash scripts/corpus/download_udtreebank.sh -l zh -o /tmp)
-litsea corpus convert --format space "$conllu_file" zh_hant_corpus.txt
 ```
 
 複数のファイルは、渡した順に 1 つのコーパスになります。たとえば中国語のモデルは、繁体字と簡体字の両方のツリーバンクで学習しています:
@@ -101,7 +96,7 @@ litsea corpus convert --format space "$conllu_file" zh_hant_corpus.txt
 ```sh
 traditional=$(bash scripts/corpus/download_udtreebank.sh -l zh -o /tmp)
 simplified=$(bash scripts/corpus/download_udtreebank.sh -l zh-hans -o /tmp)
-litsea corpus convert --format space "$traditional" "$simplified" zh_corpus.txt
+litsea corpus convert "$traditional" "$simplified" zh_corpus.tsv
 ```
 
 2 つの形式の違いと、言語によってはコーパスに加える手順を、以下の節で説明します。
@@ -130,13 +125,13 @@ Litsea は コンパクト な 単語 分割 ソフトウェア です 。
 
 ### 空白保持 TSV コーパス
 
-単語は、上の例のように空白で区切るか、タブで区切ります。空白で区切ったコーパスでは、元のテキストの空白は失われ、学習時には単語が続けて並びます。韓国語、英語、フランス語、スペイン語、ポルトガル語、ロシア語、ドイツ語、ペルシア語、インドネシア語、ヘブライ語、トルコ語、ルーマニア語、オランダ語、チェコ語、イタリア語、ヒンディー語、アラビア語、アフリカーンス語、マラーティー語、ポーランド語では、最も強力な境界シグナル（韓国語の語節間の空白、ほかの 19 言語の単語間の空白）が失われます。タイ語では句と句の間の空白（UD Thai-TUD の train split の語境界の 11.3%）が、ベトナム語では語と語の間だけでなく語の中にもある音節間の空白が失われます（`sinh viên` が 2 語に分かれてしまいます）。そのため、テキストに空白がある言語（[言語間の違い](../language-support/overview.md#言語間の違い)を参照）のコーパスはタブで区切り、テキストの空白（ツリーバンクの `SpaceAfter` アノテーションから分かります）を 1 つずつ、タグのない単語として残します。`litsea corpus convert` は、既定でこの形式を書き出します。タブを `→` で表すと、次のようになります:
+単語は、上の例のように空白で区切るか、タブで区切ります。空白で区切ったコーパスでは、元のテキストの空白は失われ、学習時には単語が続けて並びます。韓国語、英語、フランス語、スペイン語、ポルトガル語、ロシア語、ドイツ語、ペルシア語、インドネシア語、ヘブライ語、トルコ語、ルーマニア語、オランダ語、チェコ語、イタリア語、ヒンディー語、アラビア語、アフリカーンス語、マラーティー語、ポーランド語では、最も強力な境界シグナル（韓国語の語節間の空白、ほかの 19 言語の単語間の空白）が失われます。タイ語では句と句の間の空白（UD Thai-TUD の train split の語境界の 11.3%）が、ベトナム語では語と語の間だけでなく語の中にもある音節間の空白が失われます（`sinh viên` が 2 語に分かれてしまいます）。そのため、コーパスはタブで区切り、テキストの空白（ツリーバンクの `SpaceAfter` アノテーションから分かります）を 1 つずつ、タグのない単語として残します。`litsea corpus convert` は、既定でこの形式を書き出します。同梱のモデルはすべて、この形式のコーパスで学習しています。タブを `→` で表すと、次のようになります:
 
 ```text
 I/PRON→ →do/AUX→n't/PART→ →know/VERB→./PUNCT
 ```
 
-空白を入れずに書く言語では、`--format space` を付けると、失うものがほとんどなく、読みやすいコーパスになります。「ほとんど」と書いたのは、そうしたテキストにも空白が少しあり、その多くがラテン文字の語の間にあるためです。空白がなくなると、2 つの語は途中で切れる 1 語のように並び、モデルは `Shakespeare` を 2 語に切ります。そのため、日本語のモデルのコーパスでは空白を残します（issue #591。[日本語](../language-support/japanese.md#学習コーパス)を参照）。`litsea corpus augment` にも、タブで区切ったコーパスが必要です。
+`--format space` を付けると、空白で区切ったコーパスになります。読みやすい形ですが、空白を入れずに書く言語でも、学習には使わないでください。そうしたテキストにも空白が少しあり、その多くはラテン文字の語の間にあります。空白がなくなると、2 つの語は途中で切れる 1 語のように並びます。コーパスに空白を残す前は、日本語のモデルは `Shakespeare` を、中国語と広東語のモデルは `Microsoft` を、途中で切っていました（issue #591 と #594。[日本語](../language-support/japanese.md#学習コーパス)と[中国語](../language-support/chinese.md#学習コーパス)を参照）。`litsea corpus augment` にも、タブで区切ったコーパスが必要です。
 
 ### 複数語トークン
 
@@ -367,7 +362,7 @@ train 分割を続けたもので学習しています。GSD を加えると、�
 ```sh
 hk=$(bash scripts/corpus/download_udtreebank.sh -l yue -o /tmp)
 gsd=$(bash scripts/corpus/download_udtreebank.sh -l zh -o /tmp)
-litsea corpus convert --format space "$hk" "$hk" "$hk" "$hk" "$hk" "$gsd" yue_corpus.txt
+litsea corpus convert "$hk" "$hk" "$hk" "$hk" "$hk" "$gsd" yue_corpus.tsv
 ```
 
 ## UD ツリーバンクではないデータセット

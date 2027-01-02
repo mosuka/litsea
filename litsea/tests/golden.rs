@@ -91,6 +91,57 @@ fn golden_segment_chinese() {
 }
 
 #[test]
+fn golden_segment_latin_words_in_chinese_and_cantonese() {
+    // Pins words and names in Latin letters (issue #594): a word stays whole, a
+    // name is cut at its spaces, and an initial keeps its period.
+    let chinese = segmenter(Language::Chinese, "chinese.model");
+    assert_segment(
+        &chinese,
+        &[
+            ("我在Microsoft工作。", &["我", "在", "Microsoft", "工作", "。"]),
+            ("我喜欢Michael Jackson。", &["我", "喜欢", "Michael", " ", "Jackson", "。"]),
+            (
+                "Michael J. Fox是演员。",
+                &["Michael", " ", "J.", " ", "Fox", "是", "演员", "。"],
+            ),
+            ("Michel J Fox是演员。", &["Michel", " ", "J", " ", "Fox", "是", "演员", "。"]),
+            (
+                "J. K. Rowling写了很多书。",
+                &["J.", " ", "K.", " ", "Rowling", "写", "了", "很多", "书", "。"],
+            ),
+            (
+                "J.K. Rowling写了很多书。",
+                &["J.K.", " ", "Rowling", "写", "了", "很多", "书", "。"],
+            ),
+        ],
+    );
+    let cantonese = segmenter(Language::Cantonese, "cantonese.model");
+    assert_segment(
+        &cantonese,
+        &[
+            ("我喺Microsoft返工。", &["我", "喺", "Microsoft", "返工", "。"]),
+            (
+                "我鍾意Michael Jackson嘅歌。",
+                &["我", "鍾意", "Michael", " ", "Jackson", "嘅", "歌", "。"],
+            ),
+            (
+                "Michael J. Fox係演員。",
+                &["Michael", " ", "J.", " ", "Fox", "係", "演員", "。"],
+            ),
+            ("Michel J Fox係演員。", &["Michel", " ", "J", " ", "Fox", "係", "演員", "。"]),
+            (
+                "J. K. Rowling寫咗好多書。",
+                &["J.", " ", "K.", " ", "Rowling", "寫", "咗", "好多", "書", "。"],
+            ),
+            (
+                "J.K. Rowling寫咗好多書。",
+                &["J.K.", " ", "Rowling", "寫", "咗", "好多", "書", "。"],
+            ),
+        ],
+    );
+}
+
+#[test]
 fn golden_segment_korean() {
     let segmenter = segmenter(Language::Korean, "korean.model");
     assert_segment(
@@ -3757,6 +3808,69 @@ fn golden_segment_with_pos_classical_chinese_two_stage() {
         ],
     );
     assert!(segmenter.segment_with_pos("").expect("a POS model").is_empty());
+}
+
+#[test]
+fn golden_segment_with_pos_latin_words_in_chinese_and_cantonese() {
+    // Pins words and names in Latin letters (issue #594).
+    let chinese = segmenter(Language::Chinese, "chinese_pos.model");
+    assert_segment_with_pos(
+        &chinese,
+        &[
+            (
+                "我在Microsoft工作。",
+                &[
+                    ("我", "PRON"),
+                    ("在", "ADP"),
+                    ("Microsoft", "X"),
+                    ("工作", "NOUN"),
+                    ("。", "PUNCT"),
+                ],
+            ),
+            (
+                "Michael J. Fox是演员。",
+                &[
+                    ("Michael", "X"),
+                    (" ", "X"),
+                    ("J.", "X"),
+                    (" ", "X"),
+                    ("Fox", "X"),
+                    ("是", "AUX"),
+                    ("演员", "NOUN"),
+                    ("。", "PUNCT"),
+                ],
+            ),
+        ],
+    );
+    let cantonese = segmenter(Language::Cantonese, "cantonese_pos.model");
+    assert_segment_with_pos(
+        &cantonese,
+        &[
+            (
+                "我喺Microsoft返工。",
+                &[
+                    ("我", "PRON"),
+                    ("喺", "ADP"),
+                    ("Microsoft", "X"),
+                    ("返工", "VERB"),
+                    ("。", "PUNCT"),
+                ],
+            ),
+            (
+                "Michael J. Fox係演員。",
+                &[
+                    ("Michael", "X"),
+                    (" ", "X"),
+                    ("J.", "X"),
+                    (" ", "X"),
+                    ("Fox", "X"),
+                    ("係", "VERB"),
+                    ("演員", "NOUN"),
+                    ("。", "PUNCT"),
+                ],
+            ),
+        ],
+    );
 }
 
 #[test]

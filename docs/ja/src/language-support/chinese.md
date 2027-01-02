@@ -30,16 +30,48 @@ Litseaは簡体字・繁体字の両方を対象とした中国語の単語分�
 
 これらの文字は圧倒的に文法的な役割で出現し、内容語とは異なる形で語境界を示します。
 
+## 学習コーパス
+
+コーパスは、UD Chinese-GSD の train 分割の後に UD Chinese-GSDSimp の train 分割をつないだもので、合わせて
+7,994 文です。ラテン文字の語のために、次の 2 つのことをしています（issue #594）:
+
+- **文中の空白を、1 つの単語として残します。** 単語はタブで区切ります。空白は 358 文に 556 個あり、そのうち
+  518 個はラテン文字の 2 語の間です。以前は単語を空白で区切っていたので、文中の空白が失われていました。
+  そのため `James B` は `JamesB` という、途中で切れる 1 語のように並び、モデルは `Microsoft` を `Micros` と
+  `oft` に切っていました。
+- **作った語のある 200 文を足します。** 名詞か名前の位置に、ラテン文字か別の文字の 2〜10 字をでたらめに
+  並べた語を置いた文です。数字や別の文字に接する位置は使いません。ツリーバンクでは `160cm` が 1 語だからです。
+  語の品詞は、ツリーバンクのラテン文字の語のほとんどと同じ `X` です。この文がないと、
+  `chinese.model` は `Michael J. Fox是演员。` の `是` のような語を、前の名前につなげることがあります。文の並び順を
+  変えた 9 個のモデルでは、こうした名前を正しく切れた割合が平均 91.7% で、200 文を足すと 98.5% になりました。
+  `litsea corpus augment` がこれらの文を足します。
+
+どちらも、dev 分割の点数をゆらぎより大きくは下げませんでした。
+
+分割するときは、どの空白も独立したトークンになります（[空白を入れずに書く言語の空白](overview.md#空白を入れずに書く言語の空白)を
+参照）。そのため名前は空白の所だけで切れ、イニシャルにはピリオドが残ります:
+
+```sh
+echo "我喜欢Michael J. Fox。" | litsea segment --format tsv ./models/chinese.model | tr '\t' '|'
+# 我|喜欢|Michael| |J.| |Fox|。
+```
+
+残る制限もあります。文の終わりが `。` ではなく ASCII のピリオドのとき（`我喜欢Microsoft.`）、ピリオドは
+ラテン文字の語についたままになります。また、ラテン文字の語のすぐ隣にある `……` は、その語につながることが
+あります。すぐ隣の数字は、ツリーバンクと同じく、ふつうその語につながります（`160cm`）。`AT&T` の `&`、`C++` の `+`、メールアドレスの `@` のような記号は、学習
+データにほとんどないので、そこで切れることがあります。
+
 ## 学習済みモデル
 
 ### chinese.model
 
-- **学習コーパス**: UD Chinese-GSD の後に UD Chinese-GSDSimp をつないだもの
+- **学習コーパス**: UD Chinese-GSD の後に UD Chinese-GSDSimp をつなぎ、別の文字の語のある 200 文を足したもの
+  （8,194 行、空白保持 TSV コーパス）
 - **学習オプション**: Averaged Perceptron を150エポック学習し、特徴量ごとに1つの重みへ
   畳み込み、`|weight|` 上位60,000特徴量に剪定した後、その特徴量だけで学習し直し
   -- 詳しい手順は[モデルを作る](#モデルを作る)を参照
-- **単語 F1（held-out）**: 90.58%（GSD、繁体字）/ 90.63%（GSDSimp、簡体字）
-- **境界 F1（held-out）**: 95.52% / 95.59%
+- **単語 F1（held-out）**: 90.94%（GSD、繁体字）/ 91.05%（GSDSimp、簡体字）
+- **境界 F1（held-out）**: 95.71% / 95.82%
 - **ファイルサイズ**: 約 1.7 MB
 
 ### chinese_pos.model
@@ -52,7 +84,7 @@ Litseaは簡体字・繁体字の両方を対象とした中国語の単語分�
 ツリーバンクから `chinese.model` と `chinese_pos.model` を作る手順です。同梱モデルと同じファイルができます。
 1 つのシェルに、上から順に貼り付けてください。後のコマンドは、前のコマンドが設定した変数を使います。
 できるファイルはすべて、git が無視する `data/chinese` に入ります。
-手順 4 の 2 つの学習は、それぞれ 120 MB と 210 MB ほどのメモリを使います。
+手順 4 の 2 つの学習は、それぞれ 130 MB と 210 MB ほどのメモリを使います。
 
 ### 1. Litsea を用意する
 
@@ -76,11 +108,13 @@ gsdsimp=$(bash scripts/corpus/download_udtreebank.sh -l zh-hans -o data/chinese)
 
 ### 3. コーパスを作る
 
-コーパスは、GSD の train 分割（繁体字）の後に、GSDSimp の train 分割（同じ文の簡体字）を
-つないだものです（issue #331）:
+1 つ目のコマンドは、GSD の train 分割（繁体字）の後に、GSDSimp の train 分割（同じ文の簡体字）を
+つないで書き出します（issue #331）。2 つ目は、別の文字の語のある 200 文を足します
+（[学習コーパス](#学習コーパス)を参照）:
 
 ```sh
-litsea corpus convert --format space "$gsd" "$gsdsimp" data/chinese/corpus.txt
+litsea corpus convert "$gsd" "$gsdsimp" data/chinese/train.tsv
+litsea corpus augment -l chinese data/chinese/train.tsv data/chinese/corpus.tsv
 ```
 
 ### 4. モデルを学習する
@@ -88,8 +122,8 @@ litsea corpus convert --format space "$gsd" "$gsdsimp" data/chinese/corpus.txt
 1 つ目のコマンドが分割モデルを、2 つ目が品詞も付けるモデルを作ります:
 
 ```sh
-litsea train -l chinese --epochs 150 --prune 60000 data/chinese/corpus.txt data/chinese/chinese.model
-litsea train -l chinese --pos --epochs 50 --stage2-features balanced data/chinese/corpus.txt data/chinese/chinese_pos.model
+litsea train -l chinese --epochs 150 --prune 60000 data/chinese/corpus.tsv data/chinese/chinese.model
+litsea train -l chinese --pos --epochs 50 --stage2-features balanced data/chinese/corpus.tsv data/chinese/chinese_pos.model
 ```
 
 ### 5. テキストを分割する

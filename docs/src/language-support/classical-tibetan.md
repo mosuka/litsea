@@ -103,7 +103,11 @@ over the pages; SE is the standard error):
   30 epochs)
 
 Deciding the two gaps around a space together (`joint_spaces`) made no
-difference, so it is off.
+difference, so it is off. No word of the corpus has a space inside, so the
+segmenter makes every space a token of its own (`separate_spaces`,
+issue #594; see [Spaces in Languages Written without
+Them](overview.md#spaces-in-languages-written-without-them)). The model
+alone joined a third of the full-width spaces to a word.
 
 By epoch count, with the engine:
 

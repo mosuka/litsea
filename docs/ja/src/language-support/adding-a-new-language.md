@@ -76,6 +76,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
         unit_marks: false,
     },
     joint_spaces: false,
+    separate_spaces: true,
 };
 ```
 
@@ -88,6 +89,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
 | `user_words_at_unit_boundaries` | ユーザー辞書の語が、文字の連なりの端で始まり端で終わる必要があるか。英語や韓国語のように、語が単位の全体からなる言語では true |
 | `templates` | 省略可能なテンプレートのグループ（手順 5） |
 | `joint_spaces` | 空白の前後の 2 つのすき間をまとめて判定するか（手順 6） |
+| `separate_spaces` | どの空白も、モデルに判定させずにセグメンターが独立したトークンにするか（手順 6）。`joint_spaces` と同時には使わない |
 
 `LanguageSpec` には既定値がないため、フィールドを書き忘れるとコンパイルエラーになり、暗黙のデフォルトにはなりません。それぞれを選んだ理由と計測の結果を、フィールドの横のコメントに書いてください。
 
@@ -174,12 +176,12 @@ templates: TemplateSet {
 
 ## 手順6: コーパスプロトコルを選択
 
-Litseaは2種類のコーパスプロトコルをサポートしており、どちらを選ぶかは対象言語がスペース区切りで表記されるかどうかで決まります:
+Litseaは2種類のコーパスプロトコルをサポートしています。同梱のモデルはすべて、1 つ目で学習しています:
 
-- **スペース区切り**（`litsea corpus convert --format space`）: 単語を1個のスペースでつなぎ、1行1文とする形式。スペースなしで表記される言語（中国語など）や、スペースが境界シグナルを持たない場合に使用します。そうしたテキストにも、ラテン文字の語の隣にスペースが少しあります。コーパスにラテン文字の語がある程度出てくるなら、スペースを残すほうを選んでください（[日本語](japanese.md#学習コーパス)を参照）。
-- **空白保持 TSV**（`litsea corpus convert` のデフォルト。issue #152）: トークンをタブで区切り、トークン自体がリテラルなスペース `" "` になり得る形式で、元の空白がそのまま学習用の一級特徴量として残ります。スペース自体が最も強い境界シグナルとなる言語（韓国語、英語など）と、一部の境界にスペースがあるテキストの言語（タイ語など）、語がスペースを含みうる言語（ベトナム語など）に使用します。
+- **空白保持 TSV**（`litsea corpus convert` のデフォルト。issue #152）: トークンをタブで区切り、トークン自体がリテラルなスペース `" "` になり得る形式で、元の空白がそのまま学習用の一級特徴量として残ります。単語の間にスペースを入れて書く言語（韓国語、英語など）では、スペースが最も強い境界シグナルです。一部の境界にスペースがある言語（タイ語など）や、語の中にもスペースがある言語（ベトナム語など）もあります。スペースを使わずに書く言語のテキストにも、ラテン文字の語の隣にスペースがあります。
+- **スペース区切り**（`--format space`）: 単語を1個のスペースでつなぎ、1行1文とする形式。読みやすい代わりに、テキストの空白が失われます。すると、ラテン文字の 2 語が、途中で切れる 1 語のように並びます。このコーパスで学習した日本語のモデルは `Shakespeare` を（issue #591）、中国語と広東語のモデルは `Microsoft` を途中で切っていました（issue #594。[中国語](chinese.md#学習コーパス)を参照）。
 
-対象言語が単語間にスペースを入れて表記される場合（英語のように。韓国語の語節間の慣習とは異なりますが、根底にある理由は同じです）は、空白保持プロトコルを使用します:
+1 つ目の形でコーパスを作り、学習します:
 
 ```sh
 conllu_file=$(bash scripts/corpus/download_udtreebank.sh -l en -o /tmp)
@@ -187,15 +189,12 @@ litsea corpus convert "$conllu_file" corpus.tsv
 litsea train -l english --tag-free corpus.tsv my.model
 ```
 
-言語が*単語*をスペースで区切るかどうかではなく、実際の入力がどのような形かで
-決めてください。タイ語は単語をスペースで区切りませんが、テキストには句と句、
+*単語*をスペースで区切らない言語でも同じです。タイ語のテキストには、句と句、
 文と文の間にスペースがあります: UD Thai-TUD の train split では、語境界の
 11.3% にスペースがあります。空白区切りコーパスで学習したタイ語モデルは
 スペースを一度も目にせず、スペースを含む dev のテキストで単語 F1 が
 6.5 ポイント低くなりました。勝ったのはスペースをすべて除いた入力だけで、
 それはタイ語のテキストの実際の形ではありません（[タイ語](thai.md#空白保持学習space-preserving-training)を参照）。
-選ぶ前に、ツリーバンクの語境界のうちスペースのあるもの（`SpaceAfter=No` が
-ないもの）を数えてください。
 
 ツリーバンクの文の長さも、実際の入力と比べてください。UD
 Classical_Chinese-Kyoto はテキストを平均 5.21 文字の文に分けていますが、
@@ -225,6 +224,13 @@ Classical_Chinese-Kyoto はテキストを平均 5.21 文字の文に分けて�
 残すなら同じことが成り立ちます: 2 つのすき間をまとめて判定すると、ラオ語の
 dev の単語 F1 は 0.16 ポイント上がりました（標準誤差 0.03。
 [ラオ語](lao.md#特徴量テンプレート)を参照）。
+
+単語の間にスペースを入れずに書く言語で、コーパスにスペースを含む語が 1 つもなければ、代わりに
+`separate_spaces: true` にします。どのスペースの両側も、セグメンターが必ず切ります。そうした
+コーパスにはスペースが少なく、モデルに任せると一部が語につながります。空白のあるラテン文字の名前のうち、
+`classical_chinese.model` が正しく切れたのは 5.2% で、この設定では 89.4% です（issue #594。
+[空白を入れずに書く言語の空白](overview.md#空白を入れずに書く言語の空白)を参照）。
+
 ツリーバンクのテキストが実際の入力と同じ形かも確かめてください: VTB のテキストはトークン化
 されており、すべての句読点の両側にスペースがあるため、ベトナム語のコーパスでは
 文の 4 分の 1 を、句読点を語に付けた形に書き換えています
@@ -369,7 +375,7 @@ litsea train -l english --pos --stage2-features full --epochs 50 corpus.tsv mode
 
 これは見た目以上に大きな影響があります。空白なしで連結したコーパスで学習すると、単語 F1 は韓国語で約 5.9 ポイント、英語で約 20.8 ポイント低下します。学習と推論の不一致が同時に 2 つ生じるためです: stage-1 はほとんどの語境界を示すスペースを一度も目にせず、stage-2 のコンテキスト特徴量（`L*`/`R*`/`cl*`/`cr*`）は学習時と推論時とで異なる隣接要素を見ることになります。空白トークンには stage-2 の学習行が与えられません（スペース付きコーパスでは行の約 43% を占め、退化した 1 クラスの学習になってしまうため）が、語彙表エントリは与えられます。これにより候補が1つだけになり、packed モデルの固定タグのパスを通じて決定的にタグ付けされます -- トークンの約 43% で分類器をスキップできるため、スループット面でも有利です。
 
-スペースを使わずに表記される言語（日本語、中国語など）では、コーパスにラテン文字の語がほとんどなければ、`--format space` で作ったコーパスを使ってください: 保持すべき空白がほとんどなく、スペース区切りの形式がすでに実際の入力と一致しています。そうでなければ、ここでも空白を残したコーパスを使います（[手順 6](#手順6-コーパスプロトコルを選択)を参照）。
+スペースを使わずに表記される言語（日本語、中国語など）でも、ラテン文字の語の隣にあるスペースのために、空白を残したコーパスを使います（[手順 6](#手順6-コーパスプロトコルを選択)を参照）。
 
 ## 手順9: held-out 評価用ゴールドファイルを追加
 
@@ -381,8 +387,6 @@ litsea corpus convert "$conllu_file_test" resources/eval/english_ewt_test.tsv
 litsea evaluate models/english.model resources/eval/english_ewt_test.tsv
 litsea evaluate models/english_pos.model resources/eval/english_ewt_test.tsv
 ```
-
-スペースを使わずに表記される言語では、コーパスと同じく `--format space` を使い、ファイル名を `<language>_<treebank>_test.txt` にします。
 
 データのライセンスが文の再配布を認めていない場合は、ゴールドファイルを含めず、
 代わりにそれを作り直すコマンドを文書に書いてください。出典のウェブサイトが
@@ -404,6 +408,7 @@ litsea evaluate models/english_pos.model resources/eval/english_ewt_test.tsv
 | `litsea/tests/common/bundled.rs` | ベンチマークのコーパス。`resources/` 配下のファイル（ほかの言語と同程度のサイズのパブリックドメインのテキスト）で、ベンチマークと実際のテキストを使うテストが読む | POS モデルがある場合は `test_tag_differential_bundled_models` |
 | `litsea/tests/golden.rs` | モデルごとの golden テスト（下記を参照） | `test_every_model_has_a_golden_test` |
 | `litsea/src/packed_model.rs` | `test_templates_for_language_gating` に、期待するテンプレート（38 個の基本テンプレートに `WC`・`TW`・`QW` のグループを加えたもの）。`SY`、`WD` と、空白の 2 つの境界をまとめて決める設定は、末尾のループにある | そのテスト自身 |
+| `litsea/src/language.rs` | 設定が `separate_spaces: true` なら、`test_separate_spaces` の一覧にその言語 | そのテスト自身 |
 | `litsea/src/word_features.rs` | `test_writer_parser_round_trip` にテキスト | そのテスト自身 |
 | `litsea-c/src/language.rs` | 次の番号の定数 `LITSEA_LANGUAGE_*`。続けて `make header-litsea-c` を実行する | `the_header_has_the_constant_of_every_language` |
 | `litsea-go/language.go` | `Language` の定数 | `TestThePackageUsesTheWholeCAPI`、`TestLanguages` |

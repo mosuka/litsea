@@ -87,8 +87,7 @@ excluded from the F1 computation). Spaces mark most word boundaries in
 Korean, so a model that sees them during training resolves the UD
 Korean-GSD standard almost deterministically -- this is also why Korean's
 feature count and file size stay small (there is little ambiguity left for
-the model to learn). Chinese is written without spaces, so its protocol is
-unchanged.
+the model to learn).
 
 The Korean model is additionally trained **without the 16 tag-dependent
 feature templates** (`UP*`/`BP*`/`UQ*`/`BQ*`/`TQ*`, which read the
@@ -138,11 +137,11 @@ the same space-preserving recipe.
 | Property | Value |
 |----------|-------|
 | Language | Chinese (Simplified & Traditional) |
-| Training Corpus | UD Chinese-GSD + UD Chinese-GSDSimp |
+| Training Corpus | UD Chinese-GSD + UD Chinese-GSDSimp, 200 sentences added with a word of another script (8,194 lines, space-preserving TSV corpus) |
 | Epochs | 150 |
-| Pruned To | top 60,000 features by \|weight\| (58,831 after the second training) |
-| Word F1 (held-out) | 90.58% (GSD, Traditional) / 90.63% (GSDSimp, Simplified) |
-| Boundary F1 (held-out) | 95.52% / 95.59% |
+| Pruned To | top 60,000 features by \|weight\| (59,040 after the second training) |
+| Word F1 (held-out) | 90.94% (GSD, Traditional) / 91.05% (GSDSimp, Simplified) |
+| Boundary F1 (held-out) | 95.71% / 95.82% |
 | File Size | ~1.7 MB |
 
 UD Chinese-GSDSimp holds the sentences of UD Chinese-GSD converted to
@@ -154,7 +153,9 @@ GSDSimp. The combined model has more distinct features, and pruned to
 80,000 of them it scored 90.46% and 90.33%. Since `--prune` trains a second
 time, 60,000 are within one standard error (about 0.27 points) of the best
 dev score (issue #504; see
-[Pruning](training-guide/training-models.md#pruning)).
+[Pruning](training-guide/training-models.md#pruning)). Until the corpus kept the spaces
+of the text, the model cut words such as `Microsoft` (issue #594; see
+[Chinese](language-support/chinese.md#training-corpus)).
 
 ### thai.model
 
@@ -241,12 +242,12 @@ choices.
 | Property | Value |
 |----------|-------|
 | Language | Cantonese (粵語) |
-| Training Corpus | UD Cantonese-HK five times, then the UD Chinese-GSD train split |
+| Training Corpus | UD Cantonese-HK five times, then the UD Chinese-GSD train split (space-preserving TSV corpus) |
 | Epochs | 30 |
 | Feature Templates | tag-free (pointwise), the base templates and `WC`, as for Chinese: no `TW` or `QW` |
-| Pruned To | not pruned (125,426 features) |
-| Word F1 (held-out) | 86.85% pooled over three documents, each held out of training in turn; 85.83% on a fourth, held out of every choice |
-| File Size | ~3.7 MB |
+| Pruned To | not pruned (124,631 features) |
+| Word F1 (held-out) | 86.52% pooled over three documents, each held out of training in turn; 85.11% on a fourth, held out of every choice |
+| File Size | ~3.6 MB |
 
 UD Cantonese-HK has only a test split, so the bundled models are trained
 on the whole treebank, and the held-out figures come from models trained
@@ -900,13 +901,10 @@ ones from UD Italian-PUD and the test splits of UD Italian-ParlaMint, -MarkIT an
 Hindi ones from UD Hindi-PUD, the Arabic ones from UD Arabic-PUD, the Afrikaans ones from UD Afrikaans-AfriBooms, the
 Marathi ones from UD Marathi-UFAL, the Polish ones from UD Polish-PUD and texts of NKJP1M-SGJP held out of training, and
 the Classical Tibetan ones from texts held
-out of training, as for `classical_tibetan.model`. Some languages, such as Japanese and Chinese,
-are written without spaces, so their corpus and their real input are the
-same thing. The text of the others has spaces: between words (Korean,
-English), between syllables (Vietnamese) or between phrases (Thai). These
-are trained and evaluated on the **space-preserving** corpus (issue #198; [How Languages
-Differ](language-support/overview.md#how-languages-differ) lists them), so
-their numbers below are likewise real-world numbers. "Stage-2 feature set"
+out of training, as for `classical_tibetan.model`. Text has spaces: between words (Korean,
+English), between syllables (Vietnamese), between phrases (Thai) or between words in Latin
+letters (Japanese, Chinese). The models are trained and evaluated on **space-preserving**
+corpora (issue #198), so the numbers below are those of real text. "Stage-2 feature set"
 is the word-level template selection (`fast`, `balanced`, or `full`; see
 [Training Models](training-guide/training-models.md#word-segmentation-and-pos-tagging)) chosen for the
 bundled file per language, from the measured tradeoff in [Two-Stage
@@ -975,11 +973,11 @@ note](algorithm/two-stage-tagging.md#a-methodology-note-use-enough-training-epoc
 | Property | Value |
 |----------|-------|
 | Language | Chinese (Simplified & Traditional) |
-| Training Corpus | UD Chinese-GSD + UD Chinese-GSDSimp (3,997 sentences each) |
+| Training Corpus | UD Chinese-GSD + UD Chinese-GSDSimp (3,997 sentences each), 200 sentences added as for `chinese.model` |
 | Epochs | 50 |
 | Stage-2 Feature Set | `balanced` |
-| Word F1 (held-out) | 90.77% (GSD, Traditional) / 90.68% (GSDSimp, Simplified) |
-| Tagged Word F1 (held-out) | 82.15% / 82.12% |
+| Word F1 (held-out) | 90.97% (GSD, Traditional) / 90.95% (GSDSimp, Simplified) |
+| Tagged Word F1 (held-out) | 82.29% / 82.18% |
 | Throughput | 8.72M chars/s (the previous model: 8.99M in the same runs; issue #331) |
 | File Size | ~12 MB |
 
@@ -1116,8 +1114,8 @@ still a token of its own (see
 | Training Corpus | UD Cantonese-HK (1,004 sentences) five times, then the UD Chinese-GSD train split (3,997 sentences) |
 | Epochs | 100 |
 | Stage-2 Feature Set | `full` |
-| Word F1 (held-out) | 87.03% pooled over three documents held out of training in turn; 85.37% on a fourth |
-| Tagged Word F1 (held-out) | 74.50% pooled; 73.73% on the fourth |
+| Word F1 (held-out) | 86.89% pooled over three documents held out of training in turn; 85.18% on a fourth |
+| Tagged Word F1 (held-out) | 74.29% pooled; 73.43% on the fourth |
 | Throughput | not measured; on the same text, 1.31 times the tagging instructions of `chinese_pos.model` and 1.15 times its load instructions (see [Two-Stage Tagging](algorithm/two-stage-tagging.md#measured-quality-and-throughput)) |
 | File Size | ~15.6 MB |
 

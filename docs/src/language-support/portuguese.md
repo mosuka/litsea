@@ -327,5 +327,5 @@ echo "Os alunos sentaram-se. A aula do Dr. Costa começou." | litsea segment ./m
 # Os   alunos   sentaram -se .   A   aula   do   Dr.   Costa   começou .
 
 echo "Vou comprá-lo amanhã no mercado do bairro." | litsea segment ./models/portuguese_pos.model
-# Vou/AUX  /X comprá/VERB -lo/PRON  /X amanhã/NOUN  /X no/ADP  /X mercado/NOUN  /X do/ADP  /X bairro/NOUN ./PUNCT
+# Vou/AUX  /X comprá/VERB -lo/PRON  /X amanhã/ADV  /X no/ADP  /X mercado/NOUN  /X do/ADP  /X bairro/NOUN ./PUNCT
 ```

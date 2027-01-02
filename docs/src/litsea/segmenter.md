@@ -317,7 +317,10 @@ too. The type is re-exported as `litsea::UserDictionary`.
   Once](../language-support/vietnamese.md#deciding-a-space-once)). A
   dictionary decision also wins over the boundaries that a Vietnamese
   model puts at the spaces at the edges of a sentence and in runs of
-  spaces.
+  spaces, and over those that the segmenter puts on both sides of every
+  space in Japanese, Chinese and [four other
+  languages](../language-support/overview.md#spaces-in-languages-written-without-them):
+  a Chinese segmenter with the word `Michael Jackson` keeps it one token.
 - Overlapping occurrences are resolved leftmost-longest: scanning from
   the left, the longest registered word starting at the current position
   wins and matching resumes after it.
@@ -364,6 +367,12 @@ it lies in `0.0..=1.0` and needs no per-model tuning: `0.0` applies a word
 only where the model already agrees with it, `1.0` applies it everywhere,
 and `None` (the default) skips the check. Values outside `0.0..=1.0` (or
 NaN) are rejected with `LitseaError::InvalidInput`.
+
+In the languages where the segmenter puts a boundary on both sides of every
+space (see [Spaces in Languages Written without
+Them](../language-support/overview.md#spaces-in-languages-written-without-them)),
+these boundaries count as decisions of the model with its score. So with
+`New York` registered and gate `0.0`, `chinese.model` still gives three tokens.
 
 The gate is for dictionaries that contain short or ambiguous entries:
 with `中野` registered and gate `0.0`, `山中野球部` stays `山中 | 野球 | 部`

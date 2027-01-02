@@ -33,6 +33,8 @@ that matter for other text (issue #591):
   When the corpus was separated by spaces they were lost, so the two words of
   `DEATH NOTE` stood next to each other like one that is cut, and the models cut
   `Shakespeare` into `Shakes` and `peare`. A space also gets the tag `X` now, as in the other languages.
+  At inference, every space is a token of its own, whatever the model says (issue #594; see
+  [Spaces in Languages Written without Them](overview.md#spaces-in-languages-written-without-them)).
 - **100 sentences are there again without their full stop.** All but 16 sentences of the
   treebank end with a mark or a symbol, and titles, search queries and messages do not.
   In sentences such as `これは辞書です`, models of nine orders of the corpus cut `です`

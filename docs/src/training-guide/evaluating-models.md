@@ -54,8 +54,8 @@ word matches; **Boundary F1** scores individual boundary decisions.
 |-------|---------|-------------|-----------------|
 | japanese.model | 97.18% | 98.78% | UD Japanese-GSD |
 | korean.model | 99.91% | 99.96% | UD Korean-GSD |
-| chinese.model (on GSD, Traditional) | 90.58% | 95.52% | UD Chinese-GSD + Chinese-GSDSimp |
-| chinese.model (on GSDSimp, Simplified) | 90.63% | 95.59% | UD Chinese-GSD + Chinese-GSDSimp |
+| chinese.model (on GSD, Traditional) | 90.94% | 95.71% | UD Chinese-GSD + Chinese-GSDSimp |
+| chinese.model (on GSDSimp, Simplified) | 91.05% | 95.82% | UD Chinese-GSD + Chinese-GSDSimp |
 | english.model | 98.52% | 99.25% | UD English-EWT |
 | thai.model | 88.63% | 95.63% | UD Thai-TUD |
 | classical_chinese.model | 98.32% | 99.29% | UD Classical_Chinese-Kyoto |
@@ -71,7 +71,7 @@ Korean and English are trained and evaluated on text that preserves the
 original spaces (space-preserving TSV corpus; space tokens are excluded
 from the F1 computation). Since spaces mark most word boundaries in these
 two languages, this makes the task easier than for Japanese and Chinese,
-which are written without spaces — the scores are not directly comparable
+which are written without spaces between words — the scores are not directly comparable
 across languages. Korean's near-deterministic 99.91% and English's lower
 98.52% both come from this same space-preserving protocol; the remaining
 gap is residual ambiguity English keeps even with spaces present
@@ -221,10 +221,10 @@ seen; on works held out of training, `classical_chinese.model` scores
 Cantonese is not in the table. UD Cantonese-HK has only a test split, and
 `cantonese.model` is trained on all of it (five times, followed by the UD
 Chinese-GSD train split), so its gold file in `resources/eval/`
-(`cantonese_hk_test.txt`) scores text the
+(`cantonese_hk_test.tsv`) scores text the
 model has seen: 99.90% Word F1. On documents of the treebank held out of
-training, models trained the same way score 86.76% Word F1 pooled over
-three documents and 85.22% on a fourth, held out of every choice, below
+training, models trained the same way score 86.52% Word F1 pooled over
+three documents and 85.11% on a fourth, held out of every choice, below
 Thai (see
 [Cantonese](../language-support/cantonese.md#how-the-settings-were-chosen)).
 
@@ -246,7 +246,7 @@ splits, the Vietnamese ones on the train and dev splits):
 ```sh
 litsea evaluate models/japanese.model resources/eval/japanese_gsd_test.tsv
 litsea evaluate models/korean.model resources/eval/korean_gsd_test.tsv
-litsea evaluate models/chinese.model resources/eval/chinese_gsd_test.txt
+litsea evaluate models/chinese.model resources/eval/chinese_gsd_test.tsv
 litsea evaluate models/english.model resources/eval/english_ewt_test.tsv
 litsea evaluate models/thai.model resources/eval/thai_tud_test.tsv
 litsea evaluate models/classical_chinese.model resources/eval/classical_chinese_kyoto_test.txt

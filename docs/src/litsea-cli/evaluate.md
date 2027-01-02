@@ -23,7 +23,7 @@ Chinese text the model has seen (see
 The Cantonese file is the whole of UD Cantonese-HK, which has only a
 test split, and the bundled Cantonese models are trained on it, so it
 scores text the models have seen: 99.90% Word F1 for `cantonese.model`,
-where documents held out of training score 86.76% (see
+where documents held out of training score 86.52% (see
 [Cantonese](../language-support/cantonese.md#how-the-settings-were-chosen)).
 There is no Lao file: the Lao gold comes from the test split of
 HVULao_NLP, which is not redistributed here, and
@@ -103,7 +103,7 @@ test splits):
 ```sh
 litsea evaluate models/japanese.model resources/eval/japanese_gsd_test.tsv
 litsea evaluate models/korean.model resources/eval/korean_gsd_test.tsv
-litsea evaluate models/chinese.model resources/eval/chinese_gsd_test.txt
+litsea evaluate models/chinese.model resources/eval/chinese_gsd_test.tsv
 litsea evaluate models/english.model resources/eval/english_ewt_test.tsv
 litsea evaluate models/thai.model resources/eval/thai_tud_test.tsv
 litsea evaluate models/classical_chinese.model resources/eval/classical_chinese_kyoto_test.txt

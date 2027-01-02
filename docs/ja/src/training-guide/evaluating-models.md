@@ -52,8 +52,8 @@ Recall = TP / (TP + FN)
 |-------|---------|---------|-----------------|
 | japanese.model | 97.18% | 98.78% | UD Japanese-GSD |
 | korean.model | 99.91% | 99.96% | UD Korean-GSD |
-| chinese.model（GSD、繁体字で評価） | 90.58% | 95.52% | UD Chinese-GSD + Chinese-GSDSimp |
-| chinese.model（GSDSimp、簡体字で評価） | 90.63% | 95.59% | UD Chinese-GSD + Chinese-GSDSimp |
+| chinese.model（GSD、繁体字で評価） | 90.94% | 95.71% | UD Chinese-GSD + Chinese-GSDSimp |
+| chinese.model（GSDSimp、簡体字で評価） | 91.05% | 95.82% | UD Chinese-GSD + Chinese-GSDSimp |
 | english.model | 98.52% | 99.25% | UD English-EWT |
 | thai.model | 88.63% | 95.63% | UD Thai-TUD |
 | classical_chinese.model | 98.32% | 99.29% | UD Classical_Chinese-Kyoto |
@@ -67,7 +67,7 @@ Recall = TP / (TP + FN)
 
 韓国語と英語は、元の空白を保持したテキスト（空白保持 TSV コーパス。空白
 トークンは F1 の計算から除外）で学習・評価しています。この 2 言語では空白が
-ほとんどの語境界を示すため、空白を使わずに表記される日本語・中国語に比べて
+ほとんどの語境界を示すため、語の間に空白を使わずに表記される日本語・中国語に比べて
 タスクが容易になります — このスコアは言語間で直接比較できません。韓国語の
 ほぼ決定論的な 99.91% と、それより低い英語の 98.52% はどちらもこの同じ
 空白保持プロトコルによるものですが、両者の差は空白があってもなお英語に残る
@@ -196,11 +196,11 @@ Wikipedia の 500 文で、`polish.model` の単語 F1 は 99.87% です（[ポ�
 
 広東語は表にありません。UD Cantonese-HK には test 分割しかなく、`cantonese.model`
 はその全体で学習している（5 回繰り返した後に UD Chinese-GSD の train 分割を
-続ける）ため、`resources/eval/` のゴールドファイル（`cantonese_hk_test.txt`）は、
+続ける）ため、`resources/eval/` のゴールドファイル（`cantonese_hk_test.tsv`）は、
 モデルが学習で見たテキストを採点します: 単語 F1 は
 99.90% です。ツリーバンクの文書を学習から除くと、同じ方法で学習したモデルの単語
-F1 は、3 つの文書を合わせて 86.76%、どの選択にも使わなかった 4 つ目の文書で
-85.22% で、タイ語より低い値です
+F1 は、3 つの文書を合わせて 86.52%、どの選択にも使わなかった 4 つ目の文書で
+85.11% で、タイ語より低い値です
 （[広東語](../language-support/cantonese.md#設定の選び方)を参照）。
 
 古典チベット語も表にありません。`classical_tibetan.model` はコーパスの全体で学習
@@ -221,7 +221,7 @@ dev 分割）で学習しているため held-out にあたります）を使っ
 ```sh
 litsea evaluate models/japanese.model resources/eval/japanese_gsd_test.tsv
 litsea evaluate models/korean.model resources/eval/korean_gsd_test.tsv
-litsea evaluate models/chinese.model resources/eval/chinese_gsd_test.txt
+litsea evaluate models/chinese.model resources/eval/chinese_gsd_test.tsv
 litsea evaluate models/english.model resources/eval/english_ewt_test.tsv
 litsea evaluate models/thai.model resources/eval/thai_tud_test.tsv
 litsea evaluate models/classical_chinese.model resources/eval/classical_chinese_kyoto_test.txt

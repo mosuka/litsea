@@ -71,7 +71,8 @@ pub struct SegmentBuffer {
     /// read from `char_codes`.
     rewritten: bool,
     /// Whether every character of the sentence has `STABLE_BIT`, so that none
-    /// makes an emoji of several characters (#591).
+    /// makes an emoji of several characters (#591) or is a space to separate
+    /// (#594).
     stable: bool,
     /// Per-position static-pass score accumulator.
     static_scores: Vec<f64>,
@@ -82,8 +83,9 @@ pub struct SegmentBuffer {
     /// indices, in start order (#263). Untouched without a dictionary.
     candidates: Vec<(usize, usize)>,
     /// Forced decision per context index (`FORCE_NONE` / `FORCE_B` /
-    /// `FORCE_O`) from the user dictionary (#263) and for emoji of several
-    /// characters (#591). Only filled when a sentence has one of the two.
+    /// `FORCE_O`) from the user dictionary (#263), for spaces that are always
+    /// words of their own (#594) and for emoji of several characters (#591).
+    /// Only filled when a sentence has one of the three.
     forced: Vec<u8>,
     /// Unconstrained sequential-pass scores, scratch for the user
     /// dictionary's gate on tag-dependent models (#263).
@@ -391,6 +393,46 @@ fn force_space_boundaries(
         },
     );
     any
+}
+
+/// Puts a boundary on both sides of every space (#594), in a language whose
+/// words have none inside ([`Language::separate_spaces`]). A gap the user
+/// dictionary already forced keeps its decision.
+///
+/// # Arguments
+/// * `char_codes` - The sentence's character codes, sentinels included.
+/// * `forced` - The forced decision of each position; reset to no
+///   decision first unless `has_forced`.
+/// * `has_forced` - Whether `forced` already holds the sentence's
+///   user-dictionary decisions.
+///
+/// # Returns
+/// Whether `forced` holds decisions of the sentence now.
+// Out of line for the reason given at `add_qw_scores`.
+#[inline(never)]
+fn force_separate_spaces(char_codes: &[u32], forced: &mut Vec<u8>, has_forced: bool) -> bool {
+    if !has_forced {
+        forced.clear();
+        forced.resize(char_codes.len(), FORCE_NONE);
+    }
+    let codes = &char_codes[3..char_codes.len() - 3];
+    for (k, _) in codes.iter().enumerate().filter(|&(_, &code)| is_space(code)) {
+        // The gaps before and after it. Those at the edges of the sentence are
+        // never read.
+        for gap in [k + 3, k + 4] {
+            if forced[gap] == FORCE_NONE {
+                forced[gap] = FORCE_B;
+            }
+        }
+    }
+    true
+}
+
+/// Returns whether a character code is a whitespace character. The ASCII space,
+/// by far the most frequent, is found without the Unicode table.
+#[inline]
+fn is_space(code: u32) -> bool {
+    code == u32::from(' ') || char::from_u32(code).is_some_and(char::is_whitespace)
 }
 
 /// Forbids a boundary inside an emoji of several characters (#591). A gap that
@@ -1127,6 +1169,17 @@ impl Segmenter {
                 }
                 if !candidates.is_empty() {
                     if let Some(gate) = dictionary.gate() {
+                        // Next to a space that is always a word of its own, the
+                        // decision is a boundary, whatever the model says (#594).
+                        let separate = !buf.stable && self.language.separate_spaces();
+                        let free = |i: usize, score: f64| -> f64 {
+                            if separate && (is_space(char_codes[i - 1]) || is_space(char_codes[i]))
+                            {
+                                score.abs()
+                            } else {
+                                score
+                            }
+                        };
                         // Free pass: the unconstrained decisions the gate
                         // compares against. Pointwise models read them off
                         // the static scores; tag-dependent models need one
@@ -1146,7 +1199,7 @@ impl Segmenter {
                                     tags[i - 2] as usize,
                                     tags[i - 1] as usize,
                                 );
-                                let score = tag_score(i, p1, p2, p3);
+                                let score = free(i, tag_score(i, p1, p2, p3));
                                 free_scores[i] = score;
                                 tags.push(if score >= 0.0 { TAG_B } else { TAG_O });
                             }
@@ -1156,7 +1209,7 @@ impl Segmenter {
                             if packed.has_tag_features {
                                 free_scores[i]
                             } else {
-                                bias + static_scores[i]
+                                free(i, bias + static_scores[i])
                             }
                         };
                         candidates.retain(|&(s, e)| flip_ratio(s, e, m, &free_score) <= gate);
@@ -1183,6 +1236,9 @@ impl Segmenter {
             }
 
             if !buf.stable {
+                if self.language.separate_spaces() {
+                    has_forced = force_separate_spaces(char_codes, &mut buf.forced, has_forced);
+                }
                 has_forced = force_whole_emoji(char_codes, &mut buf.forced, has_forced);
             }
 
@@ -1341,6 +1397,15 @@ impl Segmenter {
                     }
                 },
             );
+        }
+        // In the languages whose words have no space inside, a space is always
+        // a word of its own (#594).
+        if self.language.separate_spaces() {
+            let is_space = |i: usize| chars[i].chars().all(char::is_whitespace);
+            for (i, forced) in forced_boundary.iter_mut().enumerate().take(chars.len() - 3).skip(4)
+            {
+                *forced = is_space(i - 1) || is_space(i);
+            }
         }
         let mut tags: Vec<&'static str> = Vec::with_capacity(chars.len());
         tags.extend_from_slice(&["U"; 4]);
@@ -3839,6 +3904,142 @@ mod tests {
         // A word elsewhere leaves the emoji whole.
         let segmenter = with_dictionary(SPLIT_ALL, &["いう"], None);
         assert_eq!(segment_checked(&segmenter, "あ👍🏽いう"), vec!["あ", "👍🏽", "いう"]);
+    }
+
+    /// The languages in which a space is always a word of its own (#594).
+    fn languages_with_separate_spaces() -> impl Iterator<Item = Language> {
+        Language::ALL.iter().copied().filter(|language| language.separate_spaces())
+    }
+
+    #[test]
+    fn test_spaces_are_words_of_their_own() {
+        // One model puts no boundary anywhere, the other joins after each.
+        let cases: [(&str, &[&str]); 9] = [
+            ("ab cd", &["ab", " ", "cd"]),
+            ("ab cd ef", &["ab", " ", "cd", " ", "ef"]),
+            (" ab ", &[" ", "ab", " "]),
+            ("ab  cd", &["ab", " ", " ", "cd"]),
+            ("ab\u{3000}cd", &["ab", "\u{3000}", "cd"]),
+            ("ab\tcd\u{00A0}ef", &["ab", "\t", "cd", "\u{00A0}", "ef"]),
+            // The character before the space changes under NFC, which takes
+            // the sentence down another path.
+            ("か\u{3099} か", &["か\u{3099}", " ", "か"]),
+            ("👍🏽 👍🏽", &["👍🏽", " ", "👍🏽"]),
+            (" ", &[" "]),
+        ];
+        for language in languages_with_separate_spaces() {
+            let join = synthetic_segmenter(language, JOIN_ALL);
+            let few = synthetic_segmenter(language, AFTER_B_JOINS);
+            assert!(!join.packed.has_tag_features && few.packed.has_tag_features);
+            for (sentence, expected) in cases {
+                assert_eq!(segment_checked(&join, sentence), expected, "{language}: {sentence:?}");
+                let words = segment_checked(&few, sentence);
+                let spaces = |words: &[String]| {
+                    words.iter().filter(|word| word.chars().any(char::is_whitespace)).count()
+                };
+                let count = sentence.chars().filter(|c| c.is_whitespace()).count();
+                assert_eq!(spaces(&words), count, "{language}: {words:?}");
+                assert!(
+                    words
+                        .iter()
+                        .all(|w| w.chars().count() == 1 || !w.contains(char::is_whitespace))
+                );
+            }
+            let sentences = cases.map(|(sentence, _)| sentence);
+            assert_segment_matches_reference(&join, &sentences);
+            assert_segment_matches_reference(&few, &sentences);
+            // No space, and nothing else to look at again
+            assert_eq!(segment_checked(&join, "abcd"), ["abcd"], "{language}");
+        }
+    }
+
+    #[test]
+    fn test_boundary_at_a_space_enters_the_history() {
+        // After a boundary, the model joins (#594).
+        let segmenter = synthetic_segmenter(Language::Japanese, AFTER_B_JOINS);
+        assert_eq!(segment_checked(&segmenter, "あ いうえ"), ["あ", " ", "いう", "え"]);
+    }
+
+    #[test]
+    fn test_spaces_of_other_languages_are_up_to_the_model() {
+        // Lao has words with a space inside, and the languages written with
+        // spaces show their models enough of them (#594).
+        for &language in Language::ALL {
+            if !language.separate_spaces() {
+                let segmenter = synthetic_segmenter(language, JOIN_ALL);
+                // The emoji takes the sentence to the code for the other languages.
+                for text in ["ab cd", "ab 👍🏽 cd"] {
+                    assert_eq!(segment_checked(&segmenter, text), [text], "{language}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn test_user_dictionary_before_spaces() {
+        // A word of the user dictionary may have a space (#594).
+        let segmenter = with_dictionary(JOIN_ALL, &["New York"], None);
+        assert_eq!(
+            segment_checked(&segmenter, "In New York City"),
+            ["In", " ", "New York", " ", "City"]
+        );
+        // So may one that starts or ends with a space.
+        let segmenter = with_dictionary(JOIN_ALL, &[" a", "b "], None);
+        assert_eq!(segment_checked(&segmenter, "x ay b z"), ["x", " a", "y", " ", "b ", "z"]);
+        // With a gate, the model is asked first: SPLIT_ALL is against the word at
+        // two of its three gaps.
+        for (gate, expected) in
+            [(0.5, &["a", " ", "b", " ", "x"][..]), (0.9, &["a b", " ", "x"][..])]
+        {
+            let segmenter = with_dictionary(SPLIT_ALL, &["a b"], Some(gate));
+            assert_eq!(segment_checked(&segmenter, "a b x"), expected, "gate {gate}");
+        }
+    }
+
+    #[test]
+    fn test_user_dictionary_gate_knows_the_boundaries_at_spaces() {
+        // JOIN_ALL is for `a b`, but the boundaries at the space are not (#594).
+        for (gate, expected) in [(0.9, &["a", " ", "b"][..]), (1.0, &["a b"][..])] {
+            let segmenter = with_dictionary(JOIN_ALL, &["a b"], Some(gate));
+            assert_eq!(segment_checked(&segmenter, "a b"), expected, "gate {gate}");
+        }
+        // The model puts a boundary inside `あい` and none around it. Those at the
+        // spaces are there without it, so `あい` overturns one decision in three.
+        let model = "TW2: あい\t2.0\n-1.0\n";
+        for (gate, expected) in [
+            (0.3, &["う", " ", "あ", "い", " ", "う"][..]),
+            (0.4, &["う", " ", "あい", " ", "う"]),
+        ] {
+            let segmenter = with_dictionary(model, &["あい"], Some(gate));
+            assert_eq!(segment_checked(&segmenter, "う あい う"), expected, "gate {gate}");
+        }
+        // The boundaries enter the history of a model with tags: it decides
+        // `いう | え`, against both decisions that `うえ` needs.
+        for (gate, expected) in
+            [(0.9, &["あ", " ", "いう", "え"][..]), (1.0, &["あ", " ", "い", "うえ"])]
+        {
+            let segmenter = with_dictionary(AFTER_B_JOINS, &["うえ"], Some(gate));
+            assert_eq!(segment_checked(&segmenter, "あ いうえ"), expected, "gate {gate}");
+        }
+        // In a language whose model decides at the spaces, it is for `ab cd`, and
+        // against one decision in five, the boundary at its end.
+        let segmenter = synthetic_segmenter(Language::English, JOIN_ALL)
+            .with_user_dictionary(dictionary(&["ab cd"], Some(0.3)));
+        assert_eq!(segment_checked(&segmenter, "ab cd ef"), ["ab cd", " ef"]);
+    }
+
+    #[test]
+    fn test_bundled_models_separate_the_words_of_a_name() {
+        for name in bundled::models().iter().filter(|m| m.language.separate_spaces()) {
+            let segmenter = Segmenter::new(open(&name.name));
+            let text = "Michael Jackson New\u{3000}York → Star Wars";
+            let words = segment_checked(&segmenter, text);
+            assert_eq!(words.iter().filter(|word| word.trim().is_empty()).count(), 6, "{words:?}");
+            assert!(
+                words.iter().all(|w| w.trim().is_empty() || !w.contains(char::is_whitespace)),
+                "{words:?}"
+            );
+        }
     }
 
     #[test]

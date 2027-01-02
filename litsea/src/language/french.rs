@@ -41,6 +41,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
     // such as `10 000`; deciding both gaps together gave the same scores as
     // deciding them one by one (issue #437).
     joint_spaces: false,
+    separate_spaces: false,
 };
 
 #[cfg(test)]

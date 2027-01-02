@@ -54,6 +54,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
     // A space is a word boundary in Hebrew: no token of the treebanks contains
     // one.
     joint_spaces: false,
+    separate_spaces: false,
 };
 
 /// Character type classification for Hebrew, returning ids of English's

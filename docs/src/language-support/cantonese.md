@@ -10,9 +10,9 @@ sessions of the Legislative Council of Hong Kong, 1,004 sentences and
 13,918 words, released as a test split only. 70.89% of its words are one
 character, and its most frequent words are Cantonese ones that written
 Mandarin does not use (係, 嘅, 唔, 咗, 喺). The Chinese models do not fit
-this text: on the whole treebank, `chinese.model` scores 67.75% Word F1
-and `chinese_pos.model` 68.08% Word F1 and 50.07% Tagged Word F1. Cantonese
-models trained the way the bundled ones are score 85.83% Word F1 and 73.73%
+this text: on the whole treebank, `chinese.model` scores 67.48% Word F1
+and `chinese_pos.model` 68.21% Word F1 and 50.27% Tagged Word F1. Cantonese
+models trained the way the bundled ones are score 85.11% Word F1 and 73.43%
 Tagged Word F1 on a document left out of their training (see
 [How the Settings Were Chosen](#how-the-settings-were-chosen)).
 
@@ -109,12 +109,12 @@ once:
 
 | Model | D2 | D3 | D4 | Pooled | D1 |
 |-------|---:|---:|---:|-------:|---:|
-| `chinese.model` | 65.84% | 62.26% | 71.45% | 69.55% | 60.73% |
+| `chinese.model` | 65.93% | 62.18% | 70.88% | 69.17% | 60.95% |
 | Every character a word | | | | | 72.79% |
-| Cantonese segmentation | 85.88% | 85.22% | 87.33% | 86.85% | 85.83% |
-| Cantonese POS, Word F1 | 85.79% | 85.22% | 87.61% | 87.03% | 85.37% |
-| Cantonese POS, Tagged Word F1 | 73.33% | 75.46% | 74.79% | 74.50% | 73.73% |
-| `chinese_pos.model`, Tagged Word F1 | | | | 51.37% | 45.00% |
+| Cantonese segmentation | 85.84% | 83.87% | 87.00% | 86.52% | 85.11% |
+| Cantonese POS, Word F1 | 86.07% | 84.31% | 87.42% | 86.89% | 85.18% |
+| Cantonese POS, Tagged Word F1 | 73.71% | 74.72% | 74.43% | 74.29% | 73.43% |
+| `chinese_pos.model`, Tagged Word F1 | | | | 51.49% | 45.52% |
 
 The columns D2 to D4 come from models trained without the document; D1
 from models trained on D2, D3 and D4. Expect a figure in this range on
@@ -138,38 +138,43 @@ document. GSD raised the Word F1 most on the Legislative Council (D4,
 +6.98 points). Repeating the Cantonese data 1, 3 or 5 times made no difference
 beyond the standard error; five times is the best of the three.
 
+The spaces of the text are words of their own in the corpus (issue #594). There are 283, in
+184 of its 9,017 lines, nearly all of them between two words in Latin letters in the sentences
+of GSD. When the corpus was separated by spaces they were lost, and the models cut words such as
+`Microsoft` (see [Chinese](chinese.md#training-corpus)).
+
 With GSD in their training data, the Cantonese models also segment written
 Mandarin in Traditional characters nearly as well as the Chinese models.
 On the UD Chinese-GSD test split, held out for both, `cantonese.model`
-scores 89.76% Word F1 (`chinese.model` 90.58%) and `cantonese_pos.model`
-90.38% Word F1 and 82.11% Tagged Word F1.
+scores 90.07% Word F1 (`chinese.model` 90.94%) and `cantonese_pos.model`
+90.40% Word F1 and 82.14% Tagged Word F1.
 
 ## Pre-trained Models
 
 Both models are trained on UD Cantonese-HK r2.19, five times, followed by
 the train split of UD Chinese-GSD r2.19. The whole treebank is in
-`resources/eval/` as `cantonese_hk_test.txt`, but the bundled models are
+`resources/eval/` as `cantonese_hk_test.tsv`, but the bundled models are
 trained on it:
-their scores there (99.90% Word F1, 99.43% Tagged Word F1) are not an
+their scores there (99.90% Word F1, 99.48% Tagged Word F1) are not an
 estimate for other text. The held-out figures above are.
 
 ### cantonese.model
 
 - **Training corpus**: UD Cantonese-HK five times, then the UD Chinese-GSD
-  train split
+  train split (9,017 lines, space-preserving TSV corpus)
 - **Training options**: tag-free, the base templates and `WC`, 30 epochs
   of Averaged Perceptron training, collapsed to one weight per feature,
-  not pruned (125,426 features) -- see
+  not pruned (124,631 features) -- see
   [Build the Models](#build-the-models)
-- **Word F1 (held-out)**: 86.85% pooled over D2 to D4, 85.83% on D1
-- **File size**: ~3.7 MB
+- **Word F1 (held-out)**: 86.52% pooled over D2 to D4, 85.11% on D1
+- **File size**: ~3.6 MB
 
 ### cantonese_pos.model
 
 - **Algorithm**: two-stage segmentation + POS tagging
 - **Stage-2 feature set**: `full`, 100 epochs
-- **Word F1 / Tagged Word F1 (held-out)**: 87.03% / 74.50% pooled over D2
-  to D4, 85.37% / 73.73% on D1
+- **Word F1 / Tagged Word F1 (held-out)**: 86.89% / 74.29% pooled over D2
+  to D4, 85.18% / 73.43% on D1
 - **File size**: ~15.6 MB
 - **Details**: see [Pre-trained Models](../pre-trained-models.md#cantonese_posmodel)
 
@@ -209,7 +214,7 @@ times, followed by the train split of Chinese-GSD (see [Training
 Data](#training-data)):
 
 ```sh
-litsea corpus convert --format space "$hk" "$hk" "$hk" "$hk" "$hk" "$gsd" data/cantonese/corpus.txt
+litsea corpus convert "$hk" "$hk" "$hk" "$hk" "$hk" "$gsd" data/cantonese/corpus.tsv
 ```
 
 ### 4. Train the Models
@@ -218,8 +223,8 @@ The first command makes the segmentation model, the second the model that also
 tags the words:
 
 ```sh
-litsea train -l cantonese --epochs 30 --tag-free data/cantonese/corpus.txt data/cantonese/cantonese.model
-litsea train -l cantonese --pos --epochs 100 --stage2-features full data/cantonese/corpus.txt data/cantonese/cantonese_pos.model
+litsea train -l cantonese --epochs 30 --tag-free data/cantonese/corpus.tsv data/cantonese/cantonese.model
+litsea train -l cantonese --pos --epochs 100 --stage2-features full data/cantonese/corpus.tsv data/cantonese/cantonese_pos.model
 ```
 
 ### 5. Segment a Text

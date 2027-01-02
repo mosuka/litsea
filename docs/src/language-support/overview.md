@@ -7,13 +7,13 @@ Litsea supports word segmentation and POS tagging for the languages below throug
 | Language | Enum Variant | CLI Values | Feature Templates | Word F1 (held-out) |
 |----------|-------------|------------|-------------------|--------------------|
 | Japanese | `Language::Japanese` | `japanese`, `ja` | 46 | 97.18% |
-| Chinese | `Language::Chinese` | `chinese`, `zh` | 42 | 90.58% (Traditional) / 90.63% (Simplified) |
+| Chinese | `Language::Chinese` | `chinese`, `zh` | 42 | 90.94% (Traditional) / 91.05% (Simplified) |
 | Korean | `Language::Korean` | `korean`, `ko` | 38 | 99.91% |
 | English | `Language::English` | `english`, `en` | 42 | 98.52% |
 | Thai | `Language::Thai` | `thai`, `th` | 45 | 88.63% |
 | Classical Chinese | `Language::ClassicalChinese` | `classical_chinese`, `lzh` | 38 | 98.32% (95.19% on works held out of training) |
 | Vietnamese | `Language::Vietnamese` | `vietnamese`, `vi` | 41 | 91.05% |
-| Cantonese | `Language::Cantonese` | `cantonese`, `yue` | 42 | 86.85% on documents held out of training (85.83% on a document held out of every choice) |
+| Cantonese | `Language::Cantonese` | `cantonese`, `yue` | 42 | 86.52% on documents held out of training (85.11% on a document held out of every choice) |
 | Lao | `Language::Lao` | `lao`, `lo` | 45 | 85.31% (HVULao_NLP) |
 | French | `Language::French` | `french`, `fr` | 42 | 99.79% (GSD); 99.62% (ParisStories), 99.62% (Rhapsodie) |
 | Classical Tibetan | `Language::ClassicalTibetan` | `classical_tibetan`, `xct` | 49 | 91.47% on parts of the texts held out of training |
@@ -151,40 +151,40 @@ Each language defines its own **character type patterns** that classify characte
 
 The languages also differ in the feature templates they use, in how they apply a user dictionary, and in how their bundled models are trained:
 
-| Language | `WC` | `TW` | `QW` | `SY` | `WD` | `KW` | User words at unit boundaries | Space-preserving corpus | Tag-free `<language>.model` |
+| Language | `WC` | `TW` | `QW` | `SY` | `WD` | `KW` | User words at unit boundaries | A space is always a word | Tag-free `<language>.model` |
 |---|---|---|---|---|---|---|---|---|---|
 | `japanese` | Yes | Yes | No | No | No | No | No | Yes | No |
-| `chinese` | Yes | No | No | No | No | No | No | No | No |
-| `korean` | No | No | No | No | No | No | Yes | Yes | Yes |
-| `english` | No | Yes | No | No | No | No | Yes | Yes | Yes |
+| `chinese` | Yes | No | No | No | No | No | No | Yes | No |
+| `korean` | No | No | No | No | No | No | Yes | No | Yes |
+| `english` | No | Yes | No | No | No | No | Yes | No | Yes |
 | `thai` | No | Yes | Yes | No | No | No | No | Yes | No |
 | `classical_chinese` | No | No | No | No | No | No | No | Yes | Yes |
-| `vietnamese` | No | No | No | Yes | No | No | Yes | Yes | Yes |
-| `cantonese` | Yes | No | No | No | No | No | No | No | Yes |
-| `lao` | No | Yes | Yes | No | No | No | No | Yes | Yes |
-| `french` | No | Yes | No | No | No | No | Yes | Yes | Yes |
+| `vietnamese` | No | No | No | Yes | No | No | Yes | No | Yes |
+| `cantonese` | Yes | No | No | No | No | No | No | Yes | Yes |
+| `lao` | No | Yes | Yes | No | No | No | No | No | Yes |
+| `french` | No | Yes | No | No | No | No | Yes | No | Yes |
 | `classical_tibetan` | No | Yes | No | Yes | No | No | No | Yes | Yes |
-| `spanish` | No | Yes | No | No | No | No | Yes | Yes | Yes |
-| `portuguese` | No | Yes | No | No | No | No | Yes | Yes | Yes |
-| `russian` | No | Yes | No | No | No | No | Yes | Yes | Yes |
-| `german` | No | Yes | No | No | No | No | Yes | Yes | Yes |
-| `persian` | No | Yes | No | No | Yes | No | Yes | Yes | Yes |
-| `indonesian` | No | Yes | No | No | Yes | No | Yes | Yes | Yes |
-| `hebrew` | No | Yes | No | No | Yes | Yes | Yes | Yes | Yes |
-| `turkish` | No | Yes | No | No | No | Yes | Yes | Yes | Yes |
-| `romanian` | No | Yes | No | No | No | No | Yes | Yes | Yes |
-| `dutch` | No | Yes | No | No | No | No | Yes | Yes | Yes |
-| `czech` | No | No | No | No | No | No | Yes | Yes | Yes |
-| `italian` | No | Yes | No | No | Yes | No | Yes | Yes | Yes |
-| `hindi` | No | No | No | No | No | No | Yes | Yes | Yes |
-| `arabic` | No | Yes | No | No | Yes | Yes | Yes | Yes | Yes |
-| `afrikaans` | No | Yes | No | No | No | No | Yes | Yes | Yes |
-| `marathi` | No | No | No | No | No | No | Yes | Yes | Yes |
-| `polish` | No | Yes | No | No | Yes | No | Yes | Yes | No |
+| `spanish` | No | Yes | No | No | No | No | Yes | No | Yes |
+| `portuguese` | No | Yes | No | No | No | No | Yes | No | Yes |
+| `russian` | No | Yes | No | No | No | No | Yes | No | Yes |
+| `german` | No | Yes | No | No | No | No | Yes | No | Yes |
+| `persian` | No | Yes | No | No | Yes | No | Yes | No | Yes |
+| `indonesian` | No | Yes | No | No | Yes | No | Yes | No | Yes |
+| `hebrew` | No | Yes | No | No | Yes | Yes | Yes | No | Yes |
+| `turkish` | No | Yes | No | No | No | Yes | Yes | No | Yes |
+| `romanian` | No | Yes | No | No | No | No | Yes | No | Yes |
+| `dutch` | No | Yes | No | No | No | No | Yes | No | Yes |
+| `czech` | No | No | No | No | No | No | Yes | No | Yes |
+| `italian` | No | Yes | No | No | Yes | No | Yes | No | Yes |
+| `hindi` | No | No | No | No | No | No | Yes | No | Yes |
+| `arabic` | No | Yes | No | No | Yes | Yes | Yes | No | Yes |
+| `afrikaans` | No | Yes | No | No | No | No | Yes | No | Yes |
+| `marathi` | No | No | No | No | No | No | Yes | No | Yes |
+| `polish` | No | Yes | No | No | Yes | No | Yes | No | No |
 
 - **`WC`, `TW`, `QW`, `SY`, `WD`, `KW`**: the groups of feature templates that the language adds to the 38 base templates: 4, 4, 3, 3, 1 and 2 templates, and 7 for the `SY` of Classical Tibetan (see [Feature Extraction](../algorithm/feature-extraction.md))
 - **User words at unit boundaries**: a registered word applies only where it starts and ends at the edge of a run of letters, digits, combining marks and zero-width joiners and non-joiners (issue #357); in Hebrew, Turkish and Arabic, its words also help the model to cut the words written together with them (see [Hebrew](hebrew.md#user-dictionary), [Turkish](turkish.md#user-dictionary) and [Arabic](arabic.md#user-dictionary)). In the other languages it applies wherever its characters occur (see [User Dictionary](../litsea/segmenter.md#user-dictionary))
-- **Space-preserving corpus**: the bundled models are trained on a corpus that keeps the spaces of the text as tokens. In Japanese and Classical Chinese there are few: 220 in 115 of the 7,050 Japanese sentences, most of them between words in Latin letters (issue #591). The corpora of the other languages have no spaces (see [Preparing a Corpus](../training-guide/preparing-corpus.md))
+- **A space is always a word**: the segmenter puts a boundary on both sides of every space, whatever the model says (see [Spaces in Languages Written without Them](#spaces-in-languages-written-without-them)). In the other languages, the model decides
 - **Tag-free `<language>.model`**: the bundled segmentation model is trained with `--tag-free`, without the 16 templates that read previous boundary decisions (see [Tag-Free (Pointwise) Models](../pre-trained-models.md#tag-free-pointwise-models)). The `<language>_pos.model` of every language has them
 
 ### Why Korean, English and Thai Have No WC Features
@@ -406,14 +406,35 @@ a model learns from the Latin letters in its training data, or from those of its
 script, holds for them as well. That data has next to no letters of other scripts in Thai,
 Classical Chinese and Classical Tibetan, and `litsea corpus augment` adds 100 sentences
 with them. Each has a word of two to ten letters in no order in the place of a noun or a name.
+The Chinese corpus gets 200, for another reason (see
+[Chinese](chinese.md#training-corpus)).
 
 Put into the sentences of the gold data, words of 11 to 13 other scripts stay whole in at
 least 98.1% of the places with every bundled model. Before, 35 of the 56 models
 were below 95%, and 13 of them kept fewer than 1% whole.
 
-Two limits remain:
+One limit remains: the digits of other scripts (`१२`) have the type of symbols, and most models
+cut them apart.
 
-- The Chinese and Cantonese models cut some words in Latin letters (`Micros` and `oft`).
-  Their corpora have lost the spaces between such words (see [Space-Preserving TSV
-  Corpus](../training-guide/preparing-corpus.md#space-preserving-tsv-corpus)).
-- The digits of other scripts (`१२`) have the type of symbols, and most models cut them apart.
+### Spaces in Languages Written without Them
+
+Japanese, Chinese, Thai, Classical Chinese, Cantonese and Classical Tibetan are written
+without spaces between most words, and no word of their training data has a space inside.
+Their text has spaces in other places: between the words of a foreign name (`Michael
+Jackson`), between phrases, or after a mark. In these languages, every space, be it a
+full-width one, a tab or a no-break space, is a token of its own (issue #594):
+
+```sh
+echo "我喜欢Michael J. Fox。" | litsea segment --format tsv models/chinese.model | tr '\t' '|'
+# 我|喜欢|Michael| |J.| |Fox|。
+```
+
+The segmenter puts the boundaries there itself, after the word of a user dictionary and before
+the model: a word of the dictionary may have a space inside. Left to the models, some of the
+spaces were joined to a word: next to words in Latin letters in Classical Chinese, next to a
+mark such as `→` in Japanese, and where the space is a full-width one in Thai and Classical
+Tibetan.
+
+Lao is written without spaces as well, but its training data has words with a space inside
+(`Los Angeles`), so its model decides (see [Lao](lao.md#feature-templates)), as it does in the
+languages that are written with spaces.
