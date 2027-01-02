@@ -27,9 +27,9 @@ letter in the class of its Thai counterpart:
 | **P** | Punctuation | U+0EAF, U+0EC6, ASCII punctuation, General Punctuation U+2010--U+2027, CJK/full-width | ຯ, ໆ, `.`, `"`, `“` |
 | **A** | ASCII/Latin | `[a-zA-Zａ-ｚＡ-Ｚ]` | A, z |
 | **N** | Digits | Lao digits U+0ED0--U+0ED9, `[0-9０-９]` | ໕, 5, ５ |
-| **O** | Other | Fallback | Thai letters, CJK ideographs, unassigned code points of the Lao block |
+| **O** | Other | Fallback | Symbols, unassigned code points of the Lao block |
 
-The Lao classes and Thai's every-Lao-letter-`O` were level for the full
+The Lao classes and Thai's, with which every Lao letter was `O` then, were level for the full
 model on the dev split (see [How the Settings Were Chosen](#how-the-settings-were-chosen)):
 -0.10 points of Word F1 (standard error 0.15). Pruned to 50,000 features,
 the Lao classes were 0.47 points higher (standard error 0.18), so they
@@ -181,9 +181,9 @@ repository (see [License of the Training Data](#license-of-the-training-data));
 - **Training options**: `--tag-free`, the base templates,
   `TW` and `QW`, the joint decision of a space, 10 epochs of Averaged
   Perceptron training, collapsed to one weight per feature, not pruned
-  (93,660 features) -- see
+  (93,486 features) -- see
   [Build the Models](#build-the-models)
-- **Word F1 (held-out)**: 85.30% (precision 85.46%, recall 85.14%)
+- **Word F1 (held-out)**: 85.31% (precision 85.48%, recall 85.15%)
 - **Boundary F1 (held-out)**: 94.44%
 - **File size**: ~3.1 MB
 
@@ -191,8 +191,8 @@ repository (see [License of the Training Data](#license-of-the-training-data));
 
 - **Algorithm**: two-stage segmentation + POS tagging
 - **Stage-2 feature set**: `balanced`, 50 epochs
-- **Word F1 (held-out)**: 85.32%
-- **Tagged Word F1 (held-out)**: 77.60%, on the 980 test sentences paired
+- **Word F1 (held-out)**: 85.26%
+- **Tagged Word F1 (held-out)**: 77.61%, on the 980 test sentences paired
   with a tagged sentence
 - **File size**: ~5.7 MB
 - **Details**: see [Pre-trained Models](../pre-trained-models.md#lao_posmodel)
@@ -288,7 +288,7 @@ from the dataset (see [License](../license.md)).
 
 ```sh
 echo "ພວກເຮົາໄປໂຮງຮຽນ ແລະ ຫ້ອງສະໝຸດ" | litsea segment ./models/lao.model
-# ພວກເຮົາ ໄປ ໂຮງຮຽນ   ແລະ   ຫ້ອງສະໝຸດ
+# ພວກເຮົາ ໄປ ໂຮງຮຽນ   ແລະ   ຫ້ອງ ສະໝຸດ
 
 echo "ມື້ນີ້ອາກາດດີຫຼາຍ ຂ້ອຍຈະໄປຫຼິ້ນ" | litsea segment ./models/lao_pos.model
 # ມື້ນີ້/NOUN ອາກາດ/NOUN ດີ/ADJ ຫຼາຍ/ADJ  /X ຂ້ອຍ/PRON ຈະ/AUX ໄປ/VERB ຫຼິ້ນ/VERB

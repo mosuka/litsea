@@ -101,7 +101,7 @@ UD Portuguese-Alienista, UD Russian-GSD, UD German-PUD, UD Indonesian-PUD, UD He
 test splits):
 
 ```sh
-litsea evaluate models/japanese.model resources/eval/japanese_gsd_test.txt
+litsea evaluate models/japanese.model resources/eval/japanese_gsd_test.tsv
 litsea evaluate models/korean.model resources/eval/korean_gsd_test.tsv
 litsea evaluate models/chinese.model resources/eval/chinese_gsd_test.txt
 litsea evaluate models/english.model resources/eval/english_ewt_test.tsv
@@ -125,7 +125,7 @@ litsea evaluate models/arabic.model resources/eval/arabic_pud_wiki_test.tsv
 litsea evaluate models/afrikaans.model resources/eval/afrikaans_afribooms_test.tsv
 litsea evaluate models/marathi.model resources/eval/marathi_ufal_test.tsv
 litsea evaluate models/polish.model resources/eval/polish_pud_wiki_test.tsv
-litsea evaluate models/japanese_pos.model resources/eval/japanese_gsd_test.txt
+litsea evaluate models/japanese_pos.model resources/eval/japanese_gsd_test.tsv
 ```
 
 Each command writes its metrics to stderr. The first command prints:
@@ -134,11 +134,11 @@ Each command writes its metrics to stderr. The first command prints:
 Evaluation Metrics:
   Sentences: 543
   Word Precision: 97.17%
-  Word Recall: 97.16%
-  Word F1: 97.16%
-  Boundary Precision: 98.79%
+  Word Recall: 97.18%
+  Word F1: 97.18%
+  Boundary Precision: 98.77%
   Boundary Recall: 98.78%
-  Boundary F1: 98.79%
+  Boundary F1: 98.78%
 ```
 
 The gold files have tags, which are left out when a segmentation model is
@@ -148,12 +148,12 @@ are not printed; the tagged-word metrics follow the word metrics instead:
 ```text
 Evaluation Metrics (POS):
   Sentences: 543
-  Word Precision: 97.05%
-  Word Recall: 97.18%
-  Word F1: 97.11%
+  Word Precision: 97.16%
+  Word Recall: 97.21%
+  Word F1: 97.19%
   Tagged Word Precision: 93.13%
-  Tagged Word Recall: 93.26%
-  Tagged Word F1: 93.20%
+  Tagged Word Recall: 93.19%
+  Tagged Word F1: 93.16%
 ```
 
 Measure what a user dictionary does on the same gold — it is applied
@@ -161,13 +161,13 @@ exactly as `segment --user-words` applies it, so the metrics are what a
 user of that dictionary would get:
 
 ```sh
-litsea evaluate --user-words words.txt models/japanese.model resources/eval/japanese_gsd_test.txt
-litsea evaluate --user-words words.txt --user-words-gate 0.5 models/japanese.model resources/eval/japanese_gsd_test.txt
+litsea evaluate --user-words words.txt models/japanese.model resources/eval/japanese_gsd_test.tsv
+litsea evaluate --user-words words.txt --user-words-gate 0.5 models/japanese.model resources/eval/japanese_gsd_test.tsv
 ```
 
 With a POS model, the tags of tagged entries (`word<TAB>UPOS`) are applied as
 well, so the tagged metrics show what the tags change:
 
 ```sh
-litsea evaluate --user-words words.txt models/japanese_pos.model resources/eval/japanese_gsd_test.txt
+litsea evaluate --user-words words.txt models/japanese_pos.model resources/eval/japanese_gsd_test.tsv
 ```

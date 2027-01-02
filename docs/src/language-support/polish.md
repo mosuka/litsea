@@ -142,7 +142,8 @@ These numbers are of one model each, before the other sentences were added.
 - **Whole words cut like a verb with an ending**: nouns in `-liści` that the training data has in no form, `ideali` `ści`
   for `idealiści` (idealists), verbs in the present tense that it hardly has, `rozsyła` `m` for `rozsyłam` (I send out),
   and foreign names, `Julien` `em` and `Dougla` `s`. In 2.4 million words of the Wikipedia that the settings were not
-  chosen on, `polish.model` cut 494 words wrongly, and `polish_pos.model` 495. About half of these end in `-s`, which
+  chosen on, `polish.model` cut 494 words wrongly, and `polish_pos.model` 495 (before issue #591; the present models
+  cut 0.03% of the words of such text in another way). About half of these end in `-s`, which
   is how the ending `-ś` is written in text without diacritics. Of the forms in SGJP of the words there, both
   cut at least 99.8% of the verbs with an ending, and leave 98.8% of the words that end like one whole. A [user
   dictionary](#user-dictionary) keeps a word whole.
@@ -200,7 +201,7 @@ or paragraphs per line.
 | Test data | Sentences | Rule | `polish.model` Word F1 | Joined | `polish_pos.model` Word F1 | Tagged Word F1 |
 |-----------|----------:|-----:|----------------------:|-------:|--------------------------:|---------------:|
 | UD Polish-PUD, Wikipedia | 500 | 99.04% | 99.87% | 99.87% | 99.86% | 95.81% |
-| NKJP1M-SGJP, texts held out (paragraphs) | 1,082 | 97.99% | 99.90% | 99.90% | 99.88% | 96.72% |
+| NKJP1M-SGJP, texts held out (paragraphs) | 1,082 | 97.99% | 99.90% | 99.90% | 99.90% | 96.73% |
 
 The file of the first row is `resources/eval/polish_pud_wiki_test.tsv`. None of its sentences is in the training
 data. The second file has words and tags by the same hands as the training data, hence its better numbers. It is
@@ -216,11 +217,11 @@ litsea evaluate models/polish_pos.model data/polish/nkjp_test.tsv
 - **Training corpus**: NKJP1M-SGJP without 194 of its texts, with sentences added and a copy of each line
   without diacritics (110,674 lines, space-preserving TSV corpus)
 - **Training options**: the base templates, `TW` and `WD1`, 20 epochs of Averaged Perceptron training, collapsed
-  to one weight per feature, not tag-free, not pruned (32,231 features) -- see [Build the
+  to one weight per feature, not tag-free, not pruned (31,952 features) -- see [Build the
   Models](#build-the-models)
 - **Word F1 (held-out)**: 99.87% on the Wikipedia sentences of PUD (precision 99.85%, recall 99.90%)
 - **Boundary F1 (held-out)**: 99.94%
-- **File size**: ~982 KB
+- **File size**: ~974 KB
 
 ### polish_pos.model
 
@@ -228,7 +229,7 @@ litsea evaluate models/polish_pos.model data/polish/nkjp_test.tsv
 - **Stage-2 feature set**: `full`, stage 1 with `TW` and `WD1`, 10 epochs
 - **Word F1 (held-out)**: 99.86% on the Wikipedia sentences of PUD
 - **Tagged Word F1 (held-out)**: 95.81%
-- **File size**: ~17.2 MB
+- **File size**: ~17.3 MB
 - **Details**: see [Pre-trained Models](../pre-trained-models.md#polish_posmodel)
 
 ## Build the Models

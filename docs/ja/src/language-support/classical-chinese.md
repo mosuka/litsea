@@ -7,8 +7,8 @@ Litseaは、UD Classical_Chinese-Kyoto のアノテーションに従った古�
 
 Kyoto では、ほぼすべての語が 1 文字です。train split の 374,560 語のうち
 361,465 語（96.50%）が 1 文字の語です。現代中国語のモデルはこのテキストに
-合いません。Kyoto の test split で、`chinese.model` の単語 F1 は 45.18%、
-`chinese_pos.model` の単語 F1 は 44.13%、タグ付き単語 F1 は 18.38% ですが、
+合いません。Kyoto の test split で、`chinese.model` の単語 F1 は 44.37%、
+`chinese_pos.model` の単語 F1 は 44.57%、タグ付き単語 F1 は 18.65% ですが、
 すべての文字の後で区切るだけで 95.35% になります。
 
 ## 文字タイプ
@@ -22,7 +22,7 @@ Kyoto では、ほぼすべての語が 1 文字です。train split の 374,560
 を `F` にすると、held-out の単語 F1 は +0.01 ポイント変わりました（標準誤差
 0.03。[設定の選び方](#設定の選び方)を参照）。
 
-すべての言語と同じく、U+FFFF を超える文字は `O` です。U+FFFF を超える CJK
+中国語と同じく、U+FFFF を超える漢字は `O` です。U+FFFF を超える CJK
 表意文字を `X` に分類することは試していません: dev split でそうした文字を含む
 語は 9 語です。
 
@@ -90,16 +90,16 @@ LODO では 0.68 ポイント低く、8 作品すべてで劣ります。
 
 | 作品 | 語数 | 分割の単語 F1 | 品詞モデルの単語 F1 | 品詞モデルのタグ付き単語 F1 |
 |------|-----:|--------------:|--------------------:|----------------------------:|
-| 禮記 | 91,133 | 99.07% | 99.07% | 85.00% |
-| 孟子 | 23,910 | 98.70% | 98.56% | 87.48% |
-| 論語 | 10,460 | 98.28% | 98.15% | 86.10% |
-| 十八史略 | 95,623 | 92.34% | 92.10% | 74.18% |
-| 戰國策 | 117,263 | 97.44% | 97.23% | 85.88% |
-| 楚辭 | 10,576 | 97.75% | 97.81% | 79.01% |
-| 唐詩三百首 | 21,229 | 96.11% | 96.21% | 80.74% |
-| 金剛般若波羅蜜經 | 4,366 | 81.59% | 81.65% | 67.27% |
+| 禮記 | 91,133 | 99.10% | 99.03% | 84.93% |
+| 孟子 | 23,910 | 98.75% | 98.51% | 87.45% |
+| 論語 | 10,460 | 98.28% | 98.04% | 86.04% |
+| 十八史略 | 95,623 | 92.38% | 92.09% | 74.27% |
+| 戰國策 | 117,263 | 97.43% | 97.23% | 85.86% |
+| 楚辭 | 10,576 | 97.76% | 97.81% | 78.82% |
+| 唐詩三百首 | 21,229 | 96.04% | 96.17% | 80.53% |
+| 金剛般若波羅蜜經 | 4,366 | 81.81% | 81.66% | 67.54% |
 
-8 作品の平均は、分割が 95.16%、品詞モデルが 95.10% と 80.71% です。ほかから
+8 作品の平均は、分割が 95.19%、品詞モデルが 95.07% と 80.68% です。ほかから
 来たテキストでは、test のスコアではなく、この範囲の値を見込んでください。
 
 ## 文と段落
@@ -134,6 +134,14 @@ Kyoto のテキストには句読点がありません: train split で `PUNCT` 
 子/NOUN 曰/VERB “/PUNCT 學/VERB 而/CCONJ 時/NOUN 習/VERB 之/PRON ”/NOUN
 ```
 
+## 別の文字の語
+
+Kyoto のテキストには別の文字の字が無く、モデルはそうした語を 1 字ずつ切っていました。12 種類の
+別の文字の語で試すと、1 語のまま残るものはありませんでした。そこで `litsea corpus augment` が、
+名詞か名前の位置に `Ухнп` のような作った語を置いた文を 100 文足します。これで、試した語のうち
+`classical_chinese.model` では 99.9%、`classical_chinese_pos.model` ではすべてが 1 語のまま残ります
+（issue #591。[別の文字の語](overview.md#別の文字の語)を参照）。
+
 ## 学習済みモデル
 
 どちらのモデルも、UD Classical_Chinese-Kyoto r2.19 の train split（74,609 文、
@@ -143,29 +151,30 @@ Kyoto のテキストには句読点がありません: train split で `PUNCT` 
 
 ### classical_chinese.model
 
-- **学習コーパス**: train split（文の後に段落をつないだもの）
+- **学習コーパス**: train split（文の後に段落をつないだもの）に、別の文字の語のある 100 文を
+  足したもの（78,729 行）
 - **学習オプション**: tag-free、ベーステンプレートのみ、Averaged Perceptron を
   20 エポック学習、特徴量ごとに 1 つの重みへ畳み込み、`|weight|` 上位 20,000
   特徴量に剪定した後、その特徴量だけで学習し直し -- 詳しい手順は
   [モデルを作る](#モデルを作る)を参照。2 回目の学習をせず
   40,000 特徴量だった issue #504 より前は、LODO の値は 95.21% でした
-- **単語 F1（LODO）**: 95.16%（作品ごとに 81.59%〜99.07%）
-- **単語 F1（dev）**: 文ごとに 95.24%、段落ごとに 95.02%
-- **単語 F1（test）**: 文ごとに 98.25%、段落ごとに 98.12%
-- **境界 F1（test）**: 文ごとに 99.26%、段落ごとに 99.36%
-- **ファイルサイズ**: 約 564 KB
+- **単語 F1（LODO）**: 95.19%（作品ごとに 81.81%〜99.10%）
+- **単語 F1（dev）**: 文ごとに 95.17%、段落ごとに 95.07%
+- **単語 F1（test）**: 文ごとに 98.32%、段落ごとに 98.21%
+- **境界 F1（test）**: 文ごとに 99.29%、段落ごとに 99.39%
+- **ファイルサイズ**: 約 567 KB
 
 ### classical_chinese_pos.model
 
 - **アルゴリズム**: 二段構成の単語分割＋品詞推定
 - **stage-2 特徴量セット**: `balanced`、7 エポック
-- **単語 F1 / タグ付き単語 F1（LODO）**: 95.10% / 80.71%（タグ付きは作品ごとに
-  67.27%〜87.48%）
-- **単語 F1 / タグ付き単語 F1（dev）**: 文ごとに 94.56% / 84.30%、段落ごとに
-  94.45% / 83.09%
-- **単語 F1 / タグ付き単語 F1（test）**: 文ごとに 98.04% / 87.83%、段落ごとに
-  98.02% / 86.58%
-- **ファイルサイズ**: 約 5.8 MB
+- **単語 F1 / タグ付き単語 F1（LODO）**: 95.07% / 80.68%（タグ付きは作品ごとに
+  67.54%〜87.45%）
+- **単語 F1 / タグ付き単語 F1（dev）**: 文ごとに 94.61% / 84.27%、段落ごとに
+  94.47% / 83.03%
+- **単語 F1 / タグ付き単語 F1（test）**: 文ごとに 98.03% / 87.72%、段落ごとに
+  98.02% / 86.50%
+- **ファイルサイズ**: 約 5.9 MB
 - **詳細**: [事前学習済みモデル](../pre-trained-models.md#classical_chinese_posmodel)を参照
 
 ## モデルを作る
@@ -197,12 +206,14 @@ kyoto=$(bash scripts/corpus/download_udtreebank.sh -l lzh -o data/classical_chin
 ### 3. コーパスを作る
 
 コーパスは、train 分割の文の後に、その段落をつないだものです
-（[文と段落](#文と段落)を参照）:
+（[文と段落](#文と段落)を参照）。`litsea corpus augment` が、[別の文字の語](#別の文字の語)を含む文を
+100 文足します:
 
 ```sh
-litsea corpus convert --format space "$kyoto" data/classical_chinese/sentences.txt
-litsea corpus convert --format space --paragraphs "$kyoto" data/classical_chinese/paragraphs.txt
-cat data/classical_chinese/sentences.txt data/classical_chinese/paragraphs.txt > data/classical_chinese/corpus.txt
+litsea corpus convert "$kyoto" data/classical_chinese/sentences.tsv
+litsea corpus convert --paragraphs "$kyoto" data/classical_chinese/paragraphs.tsv
+cat data/classical_chinese/sentences.tsv data/classical_chinese/paragraphs.tsv > data/classical_chinese/converted.tsv
+litsea corpus augment -l classical_chinese data/classical_chinese/converted.tsv data/classical_chinese/corpus.tsv
 ```
 
 ### 4. モデルを学習する
@@ -210,8 +221,8 @@ cat data/classical_chinese/sentences.txt data/classical_chinese/paragraphs.txt >
 1 つ目のコマンドが分割モデルを、2 つ目が品詞も付けるモデルを作ります:
 
 ```sh
-litsea train -l classical_chinese --epochs 20 --tag-free --prune 20000 data/classical_chinese/corpus.txt data/classical_chinese/classical_chinese.model
-litsea train -l classical_chinese --pos --epochs 7 --stage2-features balanced data/classical_chinese/corpus.txt data/classical_chinese/classical_chinese_pos.model
+litsea train -l classical_chinese --epochs 20 --tag-free --prune 20000 data/classical_chinese/corpus.tsv data/classical_chinese/classical_chinese.model
+litsea train -l classical_chinese --pos --epochs 7 --stage2-features balanced data/classical_chinese/corpus.tsv data/classical_chinese/classical_chinese_pos.model
 ```
 
 ### 5. テキストを分割する

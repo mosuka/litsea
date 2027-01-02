@@ -256,6 +256,17 @@ Without a dictionary, or when no registered word occurs in the sentence,
 the decisions are the model's alone. See [Segmenter: User
 Dictionary](../litsea/segmenter.md#user-dictionary) for the full semantics.
 
+## Emoji
+
+A sentence with an emoji of several characters (`👍🏽`, `🇯🇵`, `👩‍💻`) has a step
+after that of the user dictionary (issue #591): the positions inside the emoji
+that are still free are no boundaries of the output. Their decisions by the
+model still enter the tag history, so this changes no other position. Only a sentence with a
+character that is not stable under NFC or that is part of such an emoji is
+looked at, and most of these are left after one comparison of each character
+code with the first joiner (U+200D). See [Segmenter:
+Emoji](../litsea/segmenter.md#emoji).
+
 ## Segmentation and POS Tagging (`segment_with_pos`)
 
 `segment_with_pos` needs a POS model (issue #147). It segments with the ordinary `segment()` boundary path

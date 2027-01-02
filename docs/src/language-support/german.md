@@ -79,28 +79,29 @@ one before a capitalized word, since the treebank cuts most of them in two.
 Another 1,200 sentences end with a [short
 name](../training-guide/preparing-corpus.md#short-names-at-the-end-of-a-sentence).
 
-In articles of the German Wikipedia that were not used to choose the settings,
-up to 300 places of each of 80 kinds were looked at, 8,410 in all:
+In articles of the German Wikipedia, up to 300 places of each of 83 kinds were
+looked at, 11,734 in all:
 
 | Places | `german.model` | `german_pos.model` |
 |--------|---------------:|-------------------:|
-| The period belongs to the word: it is kept | 6,566 of 6,655 | 6,574 of 6,655 |
-| It ends a sentence inside the line: it is cut | 1,746 of 1,755 | 1,726 of 1,755 |
+| The period belongs to the word: it is kept | 9,556 of 9,806 | 9,547 of 9,806 |
+| It ends a sentence inside the line: it is cut | 1,923 of 1,928 | 1,917 of 1,928 |
 
 A model sees only the three characters before the period, which leaves these
 errors:
 
-- `franz.`, `gest.` and `min.` lose their period, and so does `Art.` in 51 of its
-  59 places with both models. `Art` is also a noun, which ends sentences, and common
+- `franz.`, `gest.` and `min.` lose their period, and so does `Art.` in 159 of its
+  190 places with `german.model` and in 158 with `german_pos.model`. `Art` is also a noun, which ends sentences, and common
   words end like `franz.` and `gest.` (`Bilanz.`, `fest.`), so no sentences are
   added for them.
 - Inside a line, a number of one or two digits at the end of a sentence is mostly
   taken for an ordinal: `Er ist 30. Sie ...` keeps its period.
 - After a unit, the end of a sentence is sometimes taken for an abbreviation:
   `700 m. Sie ...` is cut, and `950 kg. Sie ...` is not. In the places above,
-  `german.model` cut the period after a unit in 218 of 222, and
-  `german_pos.model` in 199.
-- Words that end like `griech.` keep their period: `Blech.`, `frech.`, `Pech.`
+  `german.model` cut the period after a unit in 297 of 300, and
+  `german_pos.model` in 290.
+- Words that end like `griech.` keep their period: `Blech.`, `Pech.` and, with
+  `german.model`, `frech.`
 - A single capital letter is an initial, so `Vitamin C.` keeps its period inside
   a line.
 - `11.–13. Juni` is `11.–13`, `.` and `Juni`.
@@ -195,17 +196,17 @@ split, and the models are not trained on it.
 
 | Test split | Sentences | Rule | `german.model` Word F1 | Joined | `german_pos.model` Word F1 | Tagged Word F1 |
 |------------|----------:|-----:|-----------------------:|-------:|---------------------------:|---------------:|
-| PUD, Wikipedia | 500 | 98.74% | 99.84% | 99.83% | 99.84% | 91.15% |
-| PUD, news | 500 | 98.99% | 99.68% | 99.68% | 99.68% | 91.01% |
-| GSD, mended, `low` style | 976 | 99.34% | 99.89% | 99.88% | 99.90% | 93.18% |
-| Its reviews | 300 | 99.03% | 99.76% | 99.72% | 99.72% | 92.44% |
-| Its news | 676 | 99.44% | 99.93% | 99.93% | 99.95% | 93.44% |
-| GSD, as in the treebank | 977 | 96.24% | 97.48% | | 97.13% | 90.40% |
+| PUD, Wikipedia | 500 | 98.74% | 99.84% | 99.83% | 99.84% | 91.16% |
+| PUD, news | 500 | 98.99% | 99.70% | 99.70% | 99.66% | 90.98% |
+| GSD, mended, `low` style | 976 | 99.34% | 99.90% | 99.90% | 99.88% | 93.25% |
+| Its reviews | 300 | 99.03% | 99.77% | 99.73% | 99.65% | 92.35% |
+| Its news | 676 | 99.44% | 99.95% | 99.96% | 99.95% | 93.56% |
+| GSD, as in the treebank | 977 | 96.24% | 97.67% | | 97.46% | 90.79% |
 
 The last row is lower for the quotation marks of the news, which the treebank
 writes as two grave accents and two apostrophes. The training data have none of
 the former and one of the latter. With the marks alone rewritten (`--no-mend`),
-`german.model` scores 99.86%.
+`german.model` scores 99.87%.
 
 The Tagged Word F1 is lower on PUD since it is tagged differently. Of the words
 that modify like an adverb (`advmod`) and that GSD mostly tags as adjectives,
@@ -244,22 +245,22 @@ litsea evaluate models/german_pos.model /tmp/de_pud_news.tsv
   space-preserving TSV corpus)
 - **Training options**: `--tag-free`, the base templates and `TW`, 20 epochs
   of Averaged Perceptron training, collapsed to one weight per feature, not
-  pruned (7,500 features) -- see [Build
+  pruned (7,559 features) -- see [Build
   the Models](#build-the-models)
 - **Word F1 (held-out)**: 99.84% on the Wikipedia sentences of PUD (precision
-  99.85%, recall 99.84%), 99.89% on GSD
-- **Boundary F1 (held-out)**: 99.94% on the Wikipedia sentences of PUD, 99.95%
+  99.85%, recall 99.84%), 99.90% on GSD
+- **Boundary F1 (held-out)**: 99.94% on the Wikipedia sentences of PUD, 99.96%
   on GSD
-- **File size**: ~201 KB
+- **File size**: ~202 KB
 
 ### german_pos.model
 
 - **Algorithm**: two-stage segmentation + POS tagging
 - **Stage-2 feature set**: `full`, stage 1 with `TW`, 20 epochs
-- **Word F1 (held-out)**: 99.84% on the Wikipedia sentences of PUD, 99.90% on
+- **Word F1 (held-out)**: 99.84% on the Wikipedia sentences of PUD, 99.88% on
   GSD
-- **Tagged Word F1 (held-out)**: 91.15% on the Wikipedia sentences of PUD,
-  93.18% on GSD
+- **Tagged Word F1 (held-out)**: 91.16% on the Wikipedia sentences of PUD,
+  93.25% on GSD
 - **File size**: ~4.8 MB
 - **Details**: see [Pre-trained Models](../pre-trained-models.md#german_posmodel)
 

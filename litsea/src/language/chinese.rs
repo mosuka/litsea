@@ -1,6 +1,8 @@
 //! Chinese, Simplified and Traditional.
 
-use super::char_class::{OTHER_TYPE_ID, punct_latin_digit};
+use super::char_class::{
+    LATIN_TYPE_ID, OTHER_TYPE_ID, PUNCT_TYPE_ID, other_script_type_id, punct_latin_digit,
+};
 use super::spec::LanguageSpec;
 use crate::packed_model::TemplateSet;
 
@@ -46,7 +48,8 @@ pub(super) const TYPE_CODES: &[&str] = &["O", "P", "A", "N", "F", "C", "X", "R",
 /// - "R" (7): CJK Radicals and Kangxi Radicals (U+2E80..U+2FDF)
 /// - "B" (8): Bopomofo (Zhuyin)
 /// - "P" / "A" / "N": see [`punct_latin_digit`]
-/// - "O" (0): Other (fallback)
+/// - Letters of other scripts are "A": see [`other_script_type_id`]
+/// - "O" (0): Other (fallback), including the ideographs outside these blocks
 pub(super) fn chinese_char_type_id(c: char) -> u8 {
     match c {
         // High-frequency function words (虚词): structural particles,
@@ -63,7 +66,15 @@ pub(super) fn chinese_char_type_id(c: char) -> u8 {
         '\u{2E80}'..='\u{2FDF}' => 7, // "R"
         // Bopomofo + Bopomofo Extended
         '\u{3100}'..='\u{312F}' | '\u{31A0}'..='\u{31BF}' => 8, // "B"
-        _ => punct_latin_digit(c).unwrap_or(OTHER_TYPE_ID),
+        // The iteration marks (`々`) and the like
+        '\u{3005}' | '\u{3006}' | '\u{3031}'..='\u{3035}' | '\u{303B}' | '\u{303C}' => {
+            PUNCT_TYPE_ID
+        }
+        // Compatibility ideographs, and those outside the BMP
+        '\u{2FE0}'..='\u{2FFF}' | '\u{F900}'..='\u{FAFF}' | '\u{20000}'..='\u{3FFFF}' => {
+            OTHER_TYPE_ID
+        }
+        _ => punct_latin_digit(c).unwrap_or_else(|| other_script_type_id(c, LATIN_TYPE_ID)),
     }
 }
 
@@ -95,5 +106,17 @@ mod tests {
         assert_eq!(lang.char_type('A'), "A"); // ASCII
         assert_eq!(lang.char_type('5'), "N"); // Digit
         assert_eq!(lang.char_type('@'), "O"); // Other
+        // Ideographs outside the blocks above
+        for c in "\u{FA19}𠮷\u{2F800}".chars() {
+            assert_eq!(lang.char_type(c), "O", "{c:?}");
+        }
+        // Iteration marks and the like
+        for c in "々〆〱〻".chars() {
+            assert_eq!(lang.char_type(c), "P", "{c:?}");
+        }
+        // Letters of other scripts, and of Latin ones with diacritics
+        for c in "СδשاकไགกĀéあア한".chars() {
+            assert_eq!(lang.char_type(c), "A", "{c:?}");
+        }
     }
 }

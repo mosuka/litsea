@@ -196,16 +196,16 @@ in it. PUD and COSER are treebanks the models are not trained on.
 
 | Test split | Sentences | Rule | `spanish.model` Word F1 | `spanish_pos.model` Word F1 | Tagged Word F1 |
 |------------|----------:|-----:|------------------------:|----------------------------:|---------------:|
-| GSD | 427 | 98.22% | 99.80% | 99.80% | 93.30% |
-| GSD, `curly` | 427 | 98.32% | 99.80% | 99.79% | 93.29% |
-| GSD, `angle` | 427 | 98.32% | 99.80% | 99.79% | 93.27% |
-| GSD, `thin` | 427 | 98.32% | 99.80% | 99.79% | 93.27% |
-| AnCora | 1,721 | 98.16% | 99.94% | 99.93% | 96.10% |
-| AnCora, `curly` | 1,721 | 98.26% | 99.94% | 99.94% | 96.09% |
-| AnCora, `angle` | 1,721 | 98.26% | 99.95% | 99.93% | 96.09% |
-| AnCora, `thin` | 1,721 | 98.26% | 99.95% | 99.93% | 96.09% |
-| PUD | 1,000 | 99.02% | 99.69% | 99.70% | 92.31% |
-| COSER | 539 | 96.82% | 99.75% | 99.77% | 89.63% |
+| GSD | 427 | 98.22% | 99.81% | 99.80% | 93.29% |
+| GSD, `curly` | 427 | 98.32% | 99.81% | 99.80% | 93.29% |
+| GSD, `angle` | 427 | 98.32% | 99.81% | 99.80% | 93.29% |
+| GSD, `thin` | 427 | 98.32% | 99.81% | 99.80% | 93.29% |
+| AnCora | 1,721 | 98.16% | 99.94% | 99.94% | 96.17% |
+| AnCora, `curly` | 1,721 | 98.26% | 99.93% | 99.94% | 96.16% |
+| AnCora, `angle` | 1,721 | 98.26% | 99.94% | 99.94% | 96.16% |
+| AnCora, `thin` | 1,721 | 98.26% | 99.94% | 99.94% | 96.16% |
+| PUD | 1,000 | 99.02% | 99.67% | 99.70% | 92.34% |
+| COSER | 539 | 96.82% | 99.75% | 99.75% | 89.68% |
 
 The GSD test split is in `resources/eval/` (`spanish_gsd_test.tsv`).
 AnCora's is not (see
@@ -227,19 +227,19 @@ litsea evaluate models/spanish_pos.model /tmp/spanish_ancora_test.tsv
   space-preserving TSV corpus)
 - **Training options**: `--tag-free`, the base templates and
   `TW`, 10 epochs of Averaged Perceptron training, collapsed to one
-  weight per feature, not pruned (7,849 features) -- see
+  weight per feature, not pruned (7,596 features) -- see
   [Build the Models](#build-the-models)
-- **Word F1 (held-out)**: 99.80% on GSD (precision 99.84%, recall
+- **Word F1 (held-out)**: 99.81% on GSD (precision 99.85%, recall
   99.77%), 99.94% on AnCora
 - **Boundary F1 (held-out)**: 99.93% on GSD, 99.98% on AnCora
-- **File size**: ~212 KB
+- **File size**: ~205 KB
 
 ### spanish_pos.model
 
 - **Algorithm**: two-stage segmentation + POS tagging
 - **Stage-2 feature set**: `full`, stage 1 with `TW`, 10 epochs
-- **Word F1 (held-out)**: 99.80% on GSD, 99.93% on AnCora
-- **Tagged Word F1 (held-out)**: 93.30% on GSD, 96.10% on AnCora
+- **Word F1 (held-out)**: 99.80% on GSD, 99.94% on AnCora
+- **Tagged Word F1 (held-out)**: 93.29% on GSD, 96.17% on AnCora
 - **File size**: ~6.1 MB
 - **Details**: see [Pre-trained Models](../pre-trained-models.md#spanish_posmodel)
 

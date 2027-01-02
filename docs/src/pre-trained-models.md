@@ -55,12 +55,12 @@ of it (see [Training Procedure](#training-procedure) below).
 | Property | Value |
 |----------|-------|
 | Language | Japanese |
-| Training Corpus | UD Japanese-GSD |
+| Training Corpus | UD Japanese-GSD (space-preserving TSV corpus), 100 sentences again without their full stop (7,150 lines) |
 | Epochs | 100 |
 | Feature Templates | all 46, including `WC` and the `TW` character trigrams (issue #336) |
-| Pruned To | top 40,000 features by \|weight\| (39,501 after the second training) |
-| Word F1 (held-out) | 97.16% |
-| Boundary F1 (held-out) | 98.79% |
+| Pruned To | top 40,000 features by \|weight\| (39,484 after the second training) |
+| Word F1 (held-out) | 97.18% |
+| Boundary F1 (held-out) | 98.78% |
 | File Size | ~1.2 MB |
 
 The `TW` character trigrams raised the held-out Word F1 from 96.70% to
@@ -76,8 +76,8 @@ a second time, half of them are enough (issue #504; see
 | Training Corpus | UD Korean-GSD (space-preserving TSV corpus), some sentences joined into one line (3,628 lines) |
 | Epochs | 30 |
 | Feature Templates | tag-free (pointwise, issue #183) |
-| Pruned To | not pruned (3,133 features) |
-| Word F1 (held-out) | 99.90% |
+| Pruned To | not pruned (3,128 features) |
+| Word F1 (held-out) | 99.91% |
 | Boundary F1 (held-out) | 99.96% |
 | File Size | ~86 KB |
 
@@ -87,8 +87,8 @@ excluded from the F1 computation). Spaces mark most word boundaries in
 Korean, so a model that sees them during training resolves the UD
 Korean-GSD standard almost deterministically -- this is also why Korean's
 feature count and file size stay small (there is little ambiguity left for
-the model to learn). Japanese and Chinese are written without spaces, so
-their protocol is unchanged.
+the model to learn). Chinese is written without spaces, so its protocol is
+unchanged.
 
 The Korean model is additionally trained **without the 16 tag-dependent
 feature templates** (`UP*`/`BP*`/`UQ*`/`BQ*`/`TQ*`, which read the
@@ -130,7 +130,7 @@ name](training-guide/preparing-corpus.md#short-names-at-the-end-of-a-sentence)
 (issue #536) they are 98.52% and 98.42%.
 English's residual boundary ambiguity (contractions,
 hyphenated compounds, abbreviations like "U.S.") is why its held-out Word
-F1 sits below Korean's near-deterministic 99.90%, even though both share
+F1 sits below Korean's near-deterministic 99.91%, even though both share
 the same space-preserving recipe.
 
 ### chinese.model
@@ -140,9 +140,9 @@ the same space-preserving recipe.
 | Language | Chinese (Simplified & Traditional) |
 | Training Corpus | UD Chinese-GSD + UD Chinese-GSDSimp |
 | Epochs | 150 |
-| Pruned To | top 60,000 features by \|weight\| (58,880 after the second training) |
-| Word F1 (held-out) | 90.73% (GSD, Traditional) / 90.62% (GSDSimp, Simplified) |
-| Boundary F1 (held-out) | 95.64% / 95.60% |
+| Pruned To | top 60,000 features by \|weight\| (58,831 after the second training) |
+| Word F1 (held-out) | 90.58% (GSD, Traditional) / 90.63% (GSDSimp, Simplified) |
+| Boundary F1 (held-out) | 95.52% / 95.59% |
 | File Size | ~1.7 MB |
 
 UD Chinese-GSDSimp holds the sentences of UD Chinese-GSD converted to
@@ -161,13 +161,13 @@ dev score (issue #504; see
 | Property | Value |
 |----------|-------|
 | Language | Thai |
-| Training Corpus | UD Thai-TUD (space-preserving TSV corpus) |
+| Training Corpus | UD Thai-TUD (space-preserving TSV corpus), 100 sentences added with a word of another script (3,002 lines) |
 | Epochs | 10 |
 | Feature Templates | with the tag features, the `TW` character trigrams (issue #336) and the `QW` character 4-grams (issue #343), no WC features |
-| Pruned To | top 17,500 features by \|weight\| (17,271 after the second training) |
-| Word F1 (held-out) | 89.00% |
-| Boundary F1 (held-out) | 95.81% |
-| File Size | ~581 KB |
+| Pruned To | top 17,500 features by \|weight\| (17,254 after the second training) |
+| Word F1 (held-out) | 88.63% |
+| Boundary F1 (held-out) | 95.63% |
+| File Size | ~580 KB |
 
 Thai is written without spaces between most words, but its text has
 spaces between phrases and sentences (11.3% of the word boundaries in the
@@ -179,7 +179,7 @@ raised its held-out Word F1 from 83.54% to 88.40% (issue #336), and the
 `QW` character 4-grams to 89.05% (issue #343), with 35,000 features. Since
 `--prune` trains a second time, half of them are enough (issue #504). Of the
 languages with a
-held-out test split, only Lao scores lower (85.30%, on another dataset);
+held-out test split, only Lao scores lower (85.31%, on another dataset);
 Cantonese, which has no train split, scores lower on documents held out
 of training. See
 [Thai](language-support/thai.md) for the character
@@ -191,20 +191,20 @@ with `Intl.Segmenter`.
 | Property | Value |
 |----------|-------|
 | Language | Classical Chinese (文言) |
-| Training Corpus | UD Classical_Chinese-Kyoto, as sentences followed by paragraphs |
+| Training Corpus | UD Classical_Chinese-Kyoto, as sentences followed by paragraphs, 100 sentences added with a word of another script (78,729 lines) |
 | Epochs | 20 |
 | Feature Templates | tag-free (pointwise), base templates only: no WC, `TW` or `QW` (22 of the 38 templates) |
-| Pruned To | top 20,000 features by \|weight\| (19,418 after the second training) |
-| Word F1 (held-out) | 98.25% per sentence, 98.12% per paragraph (test); 95.16% on works held out of training |
-| Boundary F1 (held-out) | 99.26% / 99.36% (test) |
-| File Size | ~564 KB |
+| Pruned To | top 20,000 features by \|weight\| (19,500 after the second training) |
+| Word F1 (held-out) | 98.32% per sentence, 98.21% per paragraph (test); 95.19% on works held out of training |
+| Boundary F1 (held-out) | 99.29% / 99.39% (test) |
+| File Size | ~567 KB |
 
 Kyoto's dev and test splits are cut from the same works as its train
 split, so the settings were chosen by leave-one-document-out over the 8
 works of the train split instead of on the dev split (issue #334): each
 work is held out of training in turn and scored per paragraph. The mean
-over the 8 works is 95.16% Word F1, and the works range from 81.59%
-(金剛般若波羅蜜經) to 99.07% (禮記); read the test score as one for works
+over the 8 works is 95.19% Word F1, and the works range from 81.81%
+(金剛般若波羅蜜經) to 99.10% (禮記); read the test score as one for works
 the model has seen. See
 [Classical Chinese](language-support/classical-chinese.md) for the
 character types, the template comparison and the scores per work.
@@ -244,8 +244,8 @@ choices.
 | Training Corpus | UD Cantonese-HK five times, then the UD Chinese-GSD train split |
 | Epochs | 30 |
 | Feature Templates | tag-free (pointwise), the base templates and `WC`, as for Chinese: no `TW` or `QW` |
-| Pruned To | not pruned (125,367 features) |
-| Word F1 (held-out) | 86.76% pooled over three documents, each held out of training in turn; 85.22% on a fourth, held out of every choice |
+| Pruned To | not pruned (125,426 features) |
+| Word F1 (held-out) | 86.85% pooled over three documents, each held out of training in turn; 85.83% on a fourth, held out of every choice |
 | File Size | ~3.7 MB |
 
 UD Cantonese-HK has only a test split, so the bundled models are trained
@@ -269,8 +269,8 @@ scores per document.
 | Training Corpus | HVULao_NLP train (space-preserving TSV corpus, 9,973 lines) |
 | Epochs | 10 |
 | Feature Templates | tag-free (pointwise), the base templates, the `TW` character trigrams and the `QW` character 4-grams, as for Thai: no WC features |
-| Pruned To | not pruned (93,660 features) |
-| Word F1 (held-out) | 85.30% |
+| Pruned To | not pruned (93,486 features) |
+| Word F1 (held-out) | 85.31% |
 | Boundary F1 (held-out) | 94.44% |
 | File Size | ~3.1 MB |
 
@@ -296,10 +296,10 @@ consistency of the dataset's segmentation.
 | Training Corpus | UD French-GSD, French-ParisStories and French-Rhapsodie train (space-preserving TSV corpus, 17,125 sentences), half the sentences rewritten in typeset styles, 580 sentences added for titles and initials, some joined into one line (13,421 lines) |
 | Epochs | 20 |
 | Feature Templates | tag-free (pointwise), the base templates and the `TW` character trigrams, as for English: no WC features |
-| Pruned To | not pruned (9,458 features) |
-| Word F1 (held-out) | 99.78% (GSD); 99.61% (ParisStories), 99.59% (Rhapsodie) |
-| Boundary F1 (held-out) | 99.89% (GSD) |
-| File Size | ~255 KB |
+| Pruned To | not pruned (9,344 features) |
+| Word F1 (held-out) | 99.79% (GSD); 99.62% (ParisStories), 99.62% (Rhapsodie) |
+| Boundary F1 (held-out) | 99.90% (GSD) |
+| File Size | ~252 KB |
 
 French is written with spaces between words, so the model is trained and
 evaluated on the space-preserving corpus like English (issue #437). The
@@ -308,7 +308,7 @@ letters, the guillemets as punctuation and U+202F as a space, and half the
 training sentences are rewritten with
 U+2019 apostrophes and the no-break spaces of typeset French, which the
 treebanks do not have; on the GSD test split rewritten in those styles,
-the Word F1 is 99.75% to 99.78%. A contraction such as `du`
+the Word F1 is 99.76% to 99.79%. A contraction such as `du`
 (`de` + `le`) is one token. The gold file of the GSD test split is in
 `resources/eval/`; see [French](language-support/french.md) for the
 dev-split choices and the scores per style.
@@ -318,11 +318,11 @@ dev-split choices and the scores per style.
 | Property | Value |
 |----------|-------|
 | Language | Classical Tibetan (ཆོས་སྐད།) |
-| Training Corpus | Tibetan in Digital Communication, four texts (space-preserving TSV corpus, 32,302 lines) |
+| Training Corpus | Tibetan in Digital Communication, four texts (space-preserving TSV corpus), 100 sentences added with a word of another script (32,402 lines) |
 | Epochs | 20 |
 | Feature Templates | tag-free (pointwise), the base templates, the `TW` character trigrams and the `SY1` to `SY7` syllable templates: no WC features |
-| Pruned To | not pruned (91,086 features) |
-| Word F1 (held-out) | 91.47% pooled over three groups of texts; 96.71%, 87.75% and 88.75% per group |
+| Pruned To | not pruned (91,663 features) |
+| Word F1 (held-out) | 91.47% pooled over three groups of texts; 96.71%, 87.83% and 88.68% per group |
 | Boundary F1 (held-out) | 98.73%, 94.71% and 95.64% per group |
 | File Size | ~3.7 MB |
 
@@ -345,10 +345,10 @@ and the sources.
 | Training Corpus | UD Spanish-AnCora and Spanish-GSD train (space-preserving TSV corpus, 28,473 sentences), half the sentences rewritten in typeset styles, 300 sentences added for titles and 600 with a short name at the end, some joined into one line (22,176 lines) |
 | Epochs | 10 |
 | Feature Templates | tag-free (pointwise), the base templates and the `TW` character trigrams, as for French: no WC features |
-| Pruned To | not pruned (7,849 features) |
-| Word F1 (held-out) | 99.80% (GSD); 99.94% (AnCora) |
+| Pruned To | not pruned (7,596 features) |
+| Word F1 (held-out) | 99.81% (GSD); 99.94% (AnCora) |
 | Boundary F1 (held-out) | 99.93% (GSD); 99.98% (AnCora) |
-| File Size | ~212 KB |
+| File Size | ~205 KB |
 
 Spanish is written with spaces between words, so the model is trained and
 evaluated on the space-preserving corpus like French, with the same
@@ -370,10 +370,10 @@ on.
 | Training Corpus | UD Portuguese-Bosque (the sentences from Folha de S. Paulo only), -Porttinari, -PetroGold, -PortJur, -DANTEStocks and -Alienista train (space-preserving TSV corpus, 21,070 sentences), 1,020 sentences added for titles and initials and 600 with a short name at the end, some joined into one line (17,984 lines) |
 | Epochs | 20 |
 | Feature Templates | tag-free (pointwise), the base templates and the `TW` character trigrams, as for French: no WC features |
-| Pruned To | not pruned (14,953 features) |
-| Word F1 (held-out) | 99.80% (Alienista); 99.94% (Porttinari) |
-| Boundary F1 (held-out) | 99.93% (Alienista); 99.98% (Porttinari) |
-| File Size | ~403 KB |
+| Pruned To | not pruned (14,896 features) |
+| Word F1 (held-out) | 99.81% (Alienista); 99.93% (Porttinari) |
+| Boundary F1 (held-out) | 99.93% (Alienista); 99.97% (Porttinari) |
+| File Size | ~402 KB |
 
 Portuguese is written with spaces between words, so the model is trained and
 evaluated on the space-preserving corpus like French, with the same
@@ -392,10 +392,10 @@ test sets, the dev-split choices and the sources of the text.
 | Training Corpus | UD Russian-GSD and Russian-Taiga train, without the poems of Taiga (space-preserving TSV corpus, 122,772 sentences; GSD and the short texts of Taiga three times), half of the sentences rewritten in typeset styles, 780 sentences added for abbreviations, some joined into one line (124,421 lines) |
 | Epochs | 20 |
 | Feature Templates | tag-free (pointwise), the base templates and the `TW` character trigrams, as for French: no WC features |
-| Pruned To | not pruned (23,964 features) |
-| Word F1 (held-out) | 99.28% (GSD); 99.23% (Taiga) |
-| Boundary F1 (held-out) | 99.68% (GSD); 99.67% (Taiga) |
-| File Size | ~675 KB |
+| Pruned To | not pruned (23,625 features) |
+| Word F1 (held-out) | 99.25% (GSD); 99.22% (Taiga) |
+| Boundary F1 (held-out) | 99.67% (GSD); 99.66% (Taiga) |
+| File Size | ~664 KB |
 
 Russian is written with spaces between words, so the model is trained and
 evaluated on the space-preserving corpus like French, with the Cyrillic
@@ -413,10 +413,10 @@ choices on held-out data and the sources of the text.
 | Training Corpus | UD German-GSD train, without the news (space-preserving TSV corpus, 13,118 sentences), the text mended, 308 sentences left out, the quotation marks and dashes of half of the others rewritten in typeset styles (497 sentences have any), 5,300 sentences added for abbreviations and ordinals and 1,200 with a short name at the end, some joined into one line (14,596 lines) |
 | Epochs | 20 |
 | Feature Templates | tag-free (pointwise), the base templates and the `TW` character trigrams, as for French: no WC features |
-| Pruned To | not pruned (7,500 features) |
-| Word F1 (held-out) | 99.84% (PUD, Wikipedia); 99.89% (GSD) |
-| Boundary F1 (held-out) | 99.94% (PUD, Wikipedia); 99.95% (GSD) |
-| File Size | ~201 KB |
+| Pruned To | not pruned (7,559 features) |
+| Word F1 (held-out) | 99.84% (PUD, Wikipedia); 99.90% (GSD) |
+| Boundary F1 (held-out) | 99.94% (PUD, Wikipedia); 99.96% (GSD) |
+| File Size | ~202 KB |
 
 German is written with spaces between words, so the model is trained and
 evaluated on the space-preserving corpus like French, with its character types
@@ -456,10 +456,10 @@ choices on the dev split and the sources of the text.
 | Training Corpus | UD Indonesian-GSD train, UD Indonesian-CSUI train and the news of UD Indonesian-PUD (space-preserving TSV corpus, 5,638 sentences), the text of GSD mended, `persen` written as `%` in 79 sentences, 1,260 sentences added for abbreviations, 240 for attached words and 600 with a short name at the end, some joined into one line (5,821 lines) |
 | Epochs | 20 |
 | Feature Templates | tag-free (pointwise), the base templates, the `TW` character trigrams and `WD1`, as for Persian: no WC features |
-| Pruned To | not pruned (10,009 features) |
-| Word F1 (held-out) | 99.57% (PUD, Wikipedia); 99.55% (GSD); 99.38% (CSUI) |
-| Boundary F1 (held-out) | 99.84% (PUD, Wikipedia); 99.83% (GSD); 99.77% (CSUI) |
-| File Size | ~279 KB |
+| Pruned To | not pruned (9,799 features) |
+| Word F1 (held-out) | 99.61% (PUD, Wikipedia); 99.53% (GSD); 99.38% (CSUI) |
+| Boundary F1 (held-out) | 99.85% (PUD, Wikipedia); 99.82% (GSD); 99.77% (CSUI) |
+| File Size | ~274 KB |
 
 Indonesian is written with spaces between words, so the model is trained and
 evaluated on the space-preserving corpus like French, with its character types
@@ -477,9 +477,9 @@ and the sources of the text.
 | Training Corpus | UD Hebrew-IAHLTwiki train and UD Hebrew-IAHLTknesset train (space-preserving TSV corpus, 6,660 sentences), 13 ranges of numbers cut into three words, 294 integers changed into decimals, larger numbers and ranges, some sentences joined into one line (5,052 lines) |
 | Epochs | 40 |
 | Feature Templates | tag-free (pointwise), the base templates, the `TW` character trigrams, `WD1`, and `KW1` and `KW2`, which say whether the parts of a string are known words: no WC features |
-| Pruned To | not pruned (33,846 features, and 15,585 known words) |
-| Word F1 (held-out) | 96.53% (IAHLTwiki); 96.85% (IAHLTknesset) |
-| Boundary F1 (held-out) | 98.75% (IAHLTwiki); 98.86% (IAHLTknesset) |
+| Pruned To | not pruned (33,672 features, and 15,585 known words) |
+| Word F1 (held-out) | 96.47% (IAHLTwiki); 96.83% (IAHLTknesset) |
+| Boundary F1 (held-out) | 98.75% (IAHLTwiki); 98.85% (IAHLTknesset) |
 | File Size | ~1.3 MB |
 
 Hebrew is written with spaces, so the model is trained and evaluated on the
@@ -520,10 +520,10 @@ for the choices on held-out data and the sources of the text.
 | Training Corpus | UD Romanian-RRT train, without three of its sources and listed twice, and UD Romanian-SiMoNERo train (space-preserving TSV corpus, 16,178 sentences), their words cut in one way, 5,120 sentences added for abbreviations and 1,200 for attached words, 17,155 again without diacritics, some sentences joined into one line (29,838 lines) |
 | Epochs | 10 |
 | Feature Templates | tag-free (pointwise), the base templates and the `TW` character trigrams: no WC features |
-| Pruned To | not pruned (7,184 features) |
-| Word F1 (held-out) | 99.67% (RRT); 99.94% (SiMoNERo) |
-| Boundary F1 (held-out) | 99.88% (RRT); 99.98% (SiMoNERo) |
-| File Size | ~193 KB |
+| Pruned To | not pruned (7,127 features) |
+| Word F1 (held-out) | 99.72% (RRT); 99.93% (SiMoNERo) |
+| Boundary F1 (held-out) | 99.89% (RRT); 99.97% (SiMoNERo) |
+| File Size | ~191 KB |
 
 Romanian is written with spaces, so the model is trained and evaluated on the
 space-preserving corpus like English (issue #466). Words that a hyphen joins are words of
@@ -602,10 +602,10 @@ abbreviation, so sentences are added for these. The gold file is the Wikipedia h
 | Training Corpus | the 500 sentences of UD Hindi-PUD from the news, cut in one way, five times, and 11,000 lines of the Hindi Wikipedia, some of them joined into one line (space-preserving TSV corpus, 11,060 lines) |
 | Epochs | 10 |
 | Feature Templates | tag-free (pointwise), the base templates: no WC, `TW` or `WD1` features |
-| Pruned To | not pruned (5,326 features) |
+| Pruned To | not pruned (3,855 features) |
 | Word F1 (held-out) | 100.00% (PUD, Wikipedia) |
 | Boundary F1 (held-out) | 100.00% (PUD, Wikipedia) |
-| File Size | ~147 KB |
+| File Size | ~105 KB |
 
 Hindi is written with spaces, so the model is trained and evaluated on the space-preserving corpus
 like English (issue #539). What a space does not show is where a mark is a part of a word: the period
@@ -621,9 +621,9 @@ chosen.
 | Training Corpus | the 500 sentences of UD Arabic-PUD from the news, cut in one way, ten times, and 11,000 lines of the Arabic Wikipedia and 5,000 of Tatoeba, some of them joined into one line (space-preserving TSV corpus, 17,993 lines) |
 | Epochs | 10 |
 | Feature Templates | tag-free (pointwise), the base templates, the `TW` character trigrams, `WD1`, and `KW1` and `KW2`, as for Hebrew: no WC features |
-| Pruned To | not pruned (38,439 features) |
-| Word F1 (held-out) | 99.55% (PUD, Wikipedia) |
-| Boundary F1 (held-out) | 99.84% (PUD, Wikipedia) |
+| Pruned To | not pruned (38,271 features) |
+| Word F1 (held-out) | 99.47% (PUD, Wikipedia) |
+| Boundary F1 (held-out) | 99.81% (PUD, Wikipedia) |
 | File Size | ~2.0 MB |
 
 Arabic is written with spaces, so the model is trained and evaluated on the space-preserving corpus like
@@ -677,10 +677,10 @@ were chosen.
 | Training Corpus | NKJP1M-SGJP without one text of 20 (space-preserving TSV corpus, 17,211 paragraphs), some of its numbers and spaces rewritten, 39,656 pieces of sentences added for verbs with an ending and words that look like one, words with a hyphen, units and lines in capital letters, and a copy of each line without diacritics (110,674 lines) |
 | Epochs | 20 |
 | Feature Templates | the base templates, the `TW` character trigrams and `WD1`, the whole string between two spaces or marks: no WC features. Not tag-free |
-| Pruned To | not pruned (32,231 features) |
+| Pruned To | not pruned (31,952 features) |
 | Word F1 (held-out) | 99.87% (PUD, Wikipedia); 99.90% (NKJP1M-SGJP) |
 | Boundary F1 (held-out) | 99.94% (PUD, Wikipedia); 99.95% (NKJP1M-SGJP) |
-| File Size | ~982 KB |
+| File Size | ~974 KB |
 
 Polish is written with spaces, so the model is trained and evaluated on the space-preserving corpus like
 English (issue #464). What a space does not show is the ending of a verb: `zrobiłem` (I did) is `zrobił` and
@@ -962,13 +962,13 @@ note](algorithm/two-stage-tagging.md#a-methodology-note-use-enough-training-epoc
 | Property | Value |
 |----------|-------|
 | Language | Japanese |
-| Training Corpus | UD Japanese-GSD (7,050 sentences) |
+| Training Corpus | UD Japanese-GSD (7,050 sentences and 100 added, space-preserving TSV protocol) |
 | Epochs | 50 |
 | Stage-2 Feature Set | `fast` |
-| Word F1 (held-out) | 97.11% |
-| Tagged Word F1 (held-out) | 93.20% |
+| Word F1 (held-out) | 97.19% |
+| Tagged Word F1 (held-out) | 93.16% |
 | Throughput | 8.44M chars/s (the previous model: 9.84M in the same runs; issue #336) |
-| File Size | ~8.2 MB |
+| File Size | ~8.1 MB |
 
 ### chinese_pos.model
 
@@ -978,8 +978,8 @@ note](algorithm/two-stage-tagging.md#a-methodology-note-use-enough-training-epoc
 | Training Corpus | UD Chinese-GSD + UD Chinese-GSDSimp (3,997 sentences each) |
 | Epochs | 50 |
 | Stage-2 Feature Set | `balanced` |
-| Word F1 (held-out) | 90.70% (GSD, Traditional) / 90.79% (GSDSimp, Simplified) |
-| Tagged Word F1 (held-out) | 81.99% / 82.04% |
+| Word F1 (held-out) | 90.77% (GSD, Traditional) / 90.68% (GSDSimp, Simplified) |
+| Tagged Word F1 (held-out) | 82.15% / 82.12% |
 | Throughput | 8.72M chars/s (the previous model: 8.99M in the same runs; issue #331) |
 | File Size | ~12 MB |
 
@@ -991,8 +991,8 @@ note](algorithm/two-stage-tagging.md#a-methodology-note-use-enough-training-epoc
 | Training Corpus | UD Korean-GSD (4,400 sentences in 3,628 lines, space-preserving TSV protocol) |
 | Epochs | 20 |
 | Stage-2 Feature Set | `full` |
-| Word F1 (held-out) | 99.88% |
-| Tagged Word F1 (held-out) | 94.06% |
+| Word F1 (held-out) | 99.89% |
+| Tagged Word F1 (held-out) | 94.07% |
 | Throughput | 11.27M chars/s |
 | File Size | ~4.1 MB |
 
@@ -1004,7 +1004,7 @@ words pay the full stage-2 cost than in Japanese or Chinese.
 
 **Korean protocol note**: `korean_pos.model` is trained on the
 space-preserving TSV corpus (issue #198), the same protocol `korean.model`
-uses, so its Word F1 (99.88%) is directly comparable to `korean.model`'s
+uses, so its Word F1 (99.89%) is directly comparable to `korean.model`'s
 99.90% -- the two-stage stage-1 classifier now essentially matches the
 dedicated segmentation model. Until #198 it was trained on the unspaced
 `word/POS` corpus and scored 94.01% on real spaced input; switching the
@@ -1021,13 +1021,13 @@ on the new corpus.
 | Training Corpus | UD English-EWT (12,544 sentences and 1,140 added, in 10,916 lines, space-preserving TSV protocol) |
 | Epochs | 50 |
 | Stage-2 Feature Set | `full` |
-| Word F1 (held-out) | 98.57% |
+| Word F1 (held-out) | 98.58% |
 | Tagged Word F1 (held-out) | 90.78% |
 | Throughput | 13.89M chars/s (the previous model: 16.07M in the same runs; issue #336) |
 | File Size | ~3.4 MB |
 
 **English protocol note**: `english_pos.model` is trained on the
-space-preserving TSV corpus (issue #198), so its Word F1 (98.57%) is
+space-preserving TSV corpus (issue #198), so its Word F1 (98.58%) is
 directly comparable to `english.model`'s 98.52% -- the two-stage stage-1
 classifier matches the dedicated segmentation model.
 
@@ -1053,17 +1053,17 @@ what `segment` actually computes.
 | Property | Value |
 |----------|-------|
 | Language | Thai |
-| Training Corpus | UD Thai-TUD (2,902 sentences, space-preserving TSV protocol) |
+| Training Corpus | UD Thai-TUD (2,902 sentences and 100 added, space-preserving TSV protocol) |
 | Epochs | 20 |
 | Stage-2 Feature Set | `full` |
-| Word F1 (held-out) | 89.09% |
-| Tagged Word F1 (held-out) | 77.79% |
+| Word F1 (held-out) | 89.12% |
+| Tagged Word F1 (held-out) | 78.06% |
 | Throughput | 12.12M chars/s (the model without `QW`: 13.46M in the same runs; issue #343) |
-| File Size | ~4.3 MB |
+| File Size | ~4.4 MB |
 
 `thai_pos.model` is trained on the same space-preserving corpus as
-`thai.model` (issue #332), and its Word F1 (89.09%) matches
-`thai.model`'s 89.00% within the standard error. About 87% of the
+`thai.model` (issue #332), and its Word F1 (89.12%) is close to
+`thai.model`'s 88.63%. About 88% of the
 correctly segmented words also get the right tag, so segmentation, not
 tagging, is what holds the tagged score down (see [Thai](language-support/thai.md#character-trigrams)).
 
@@ -1072,13 +1072,13 @@ tagging, is what holds the tagged score down (see [Thai](language-support/thai.m
 | Property | Value |
 |----------|-------|
 | Language | Classical Chinese (文言) |
-| Training Corpus | UD Classical_Chinese-Kyoto (74,609 sentences, then the same text as 4,020 paragraphs) |
+| Training Corpus | UD Classical_Chinese-Kyoto (74,609 sentences, then the same text as 4,020 paragraphs, and 100 sentences added) |
 | Epochs | 7 |
 | Stage-2 Feature Set | `balanced` |
-| Word F1 (held-out) | 98.04% per sentence, 98.02% per paragraph (test); 95.10% on works held out of training |
-| Tagged Word F1 (held-out) | 87.83% / 86.58% (test); 80.71% on works held out of training |
+| Word F1 (held-out) | 98.03% per sentence, 98.02% per paragraph (test); 95.07% on works held out of training |
+| Tagged Word F1 (held-out) | 87.72% / 86.50% (test); 80.68% on works held out of training |
 | Throughput | not measured; on the same text, 1.11 times the tagging instructions of `chinese_pos.model` and 0.48 times its load instructions (see [Two-Stage Tagging](algorithm/two-stage-tagging.md#measured-quality-and-throughput)) |
-| File Size | ~5.8 MB |
+| File Size | ~5.9 MB |
 
 The epochs and the feature set were chosen on works held out of training,
 as for `classical_chinese.model`: tagging on unseen works got worse with
@@ -1116,8 +1116,8 @@ still a token of its own (see
 | Training Corpus | UD Cantonese-HK (1,004 sentences) five times, then the UD Chinese-GSD train split (3,997 sentences) |
 | Epochs | 100 |
 | Stage-2 Feature Set | `full` |
-| Word F1 (held-out) | 87.12% pooled over three documents held out of training in turn; 85.11% on a fourth |
-| Tagged Word F1 (held-out) | 74.40% pooled; 73.25% on the fourth |
+| Word F1 (held-out) | 87.03% pooled over three documents held out of training in turn; 85.37% on a fourth |
+| Tagged Word F1 (held-out) | 74.50% pooled; 73.73% on the fourth |
 | Throughput | not measured; on the same text, 1.31 times the tagging instructions of `chinese_pos.model` and 1.15 times its load instructions (see [Two-Stage Tagging](algorithm/two-stage-tagging.md#measured-quality-and-throughput)) |
 | File Size | ~15.6 MB |
 
@@ -1135,8 +1135,8 @@ above 70; 150 gave the same as 100. The Cantonese data alone gives a model of
 | Training Corpus | HVULao_NLP train (9,904 lines, space-preserving TSV protocol), its 28 tags mapped to UPOS |
 | Epochs | 50 |
 | Stage-2 Feature Set | `balanced` |
-| Word F1 (held-out) | 85.32% |
-| Tagged Word F1 (held-out) | 77.60% |
+| Word F1 (held-out) | 85.26% |
+| Tagged Word F1 (held-out) | 77.61% |
 | Throughput | not measured |
 | File Size | ~5.7 MB |
 
@@ -1160,8 +1160,8 @@ spaces, is still a token of its own.
 | Training Corpus | UD French-GSD, French-ParisStories and French-Rhapsodie train (17,125 sentences and 580 added, in 13,421 lines, space-preserving TSV protocol), half the sentences rewritten in typeset styles |
 | Epochs | 20 |
 | Stage-2 Feature Set | `full` |
-| Word F1 (held-out) | 99.81% (GSD) |
-| Tagged Word F1 (held-out) | 94.77% (GSD); 94.98% (ParisStories), 94.88% (Rhapsodie) |
+| Word F1 (held-out) | 99.78% (GSD) |
+| Tagged Word F1 (held-out) | 94.85% (GSD); 95.05% (ParisStories), 94.87% (Rhapsodie) |
 | Throughput | not measured |
 | File Size | ~4.8 MB |
 
@@ -1181,11 +1181,11 @@ Rhapsodie's; see [French](language-support/french.md#pre-trained-models).
 | Property | Value |
 |----------|-------|
 | Language | Classical Tibetan (ཆོས་སྐད།) |
-| Training Corpus | Tibetan in Digital Communication, four texts (32,302 lines, space-preserving TSV protocol) |
+| Training Corpus | Tibetan in Digital Communication, four texts (32,302 lines and 100 sentences added, space-preserving TSV protocol) |
 | Epochs | 20 |
 | Stage-2 Feature Set | `full` |
-| Word F1 (held-out) | 91.67% pooled over three groups of texts; 97.00%, 87.89% and 88.89% per group |
-| Tagged Word F1 (held-out) | 87.01% pooled; 92.93%, 83.05% and 83.72% per group |
+| Word F1 (held-out) | 91.69% pooled over three groups of texts; 96.99%, 87.97% and 88.90% per group |
+| Tagged Word F1 (held-out) | 87.00% pooled; 92.92%, 83.09% and 83.69% per group |
 | Throughput | not measured |
 | File Size | ~6.7 MB |
 
@@ -1205,8 +1205,8 @@ a model trained on the other texts tags 16% of them as such. See
 | Training Corpus | UD Spanish-AnCora and Spanish-GSD train (28,473 sentences and 900 added, in 22,176 lines, space-preserving TSV protocol), half the sentences rewritten in typeset styles |
 | Epochs | 10 |
 | Stage-2 Feature Set | `full` |
-| Word F1 (held-out) | 99.80% (GSD); 99.93% (AnCora) |
-| Tagged Word F1 (held-out) | 93.30% (GSD); 96.10% (AnCora) |
+| Word F1 (held-out) | 99.80% (GSD); 99.94% (AnCora) |
+| Tagged Word F1 (held-out) | 93.29% (GSD); 96.17% (AnCora) |
 | Throughput | not measured |
 | File Size | ~6.1 MB |
 
@@ -1228,8 +1228,8 @@ See [Spanish](language-support/spanish.md#two-treebanks).
 | Training Corpus | the six train splits of `portuguese.model` (21,070 sentences and 1,620 added, in 17,984 lines, space-preserving TSV protocol) |
 | Epochs | 20 |
 | Stage-2 Feature Set | `full` |
-| Word F1 (held-out) | 99.81% (Alienista); 99.92% (Porttinari) |
-| Tagged Word F1 (held-out) | 92.46% (Alienista); 94.91% (Porttinari) |
+| Word F1 (held-out) | 99.80% (Alienista); 99.93% (Porttinari) |
+| Tagged Word F1 (held-out) | 92.46% (Alienista); 94.92% (Porttinari) |
 | Throughput | not measured |
 | File Size | ~5.2 MB |
 
@@ -1238,7 +1238,7 @@ was 0.6 to 1.4 points of Tagged Word F1 above `balanced` on each treebank,
 and 20 epochs were 0.49 points above 10 on DANTEStocks (standard error 0.11)
 and level on the others. Stage 1 uses `TW`. UD Portuguese-GSD is not in the
 training data, since it tags frequent words such as `que` unlike the other
-treebanks; the model scores 91.63% on its test split. See
+treebanks; the model scores 91.65% on its test split. See
 [Portuguese](language-support/portuguese.md#which-treebanks).
 
 ### russian_pos.model
@@ -1249,8 +1249,8 @@ treebanks; the model scores 91.63% on its test split. See
 | Training Corpus | the corpus of `russian.model` (122,772 sentences of UD Russian-GSD and Russian-Taiga, in 124,421 lines, space-preserving TSV protocol) |
 | Epochs | 20 |
 | Stage-2 Feature Set | `full` |
-| Word F1 (held-out) | 99.47% (GSD); 99.33% (Taiga) |
-| Tagged Word F1 (held-out) | 94.31% (GSD); 94.23% (Taiga) |
+| Word F1 (held-out) | 99.40% (GSD); 99.36% (Taiga) |
+| Tagged Word F1 (held-out) | 94.26% (GSD); 94.25% (Taiga) |
 | Throughput | not measured |
 | File Size | ~18.6 MB |
 
@@ -1271,8 +1271,8 @@ differently, such as `который`, and the model mostly follows Taiga. See
 | Training Corpus | the corpus of `german.model` (UD German-GSD without the news, 14,596 lines, space-preserving TSV protocol) |
 | Epochs | 20 |
 | Stage-2 Feature Set | `full` |
-| Word F1 (held-out) | 99.84% (PUD, Wikipedia); 99.90% (GSD) |
-| Tagged Word F1 (held-out) | 91.15% (PUD, Wikipedia); 93.18% (GSD) |
+| Word F1 (held-out) | 99.84% (PUD, Wikipedia); 99.88% (GSD) |
+| Tagged Word F1 (held-out) | 91.16% (PUD, Wikipedia); 93.25% (GSD) |
 | Throughput | not measured |
 | File Size | ~4.8 MB |
 
@@ -1308,8 +1308,8 @@ Word F1 above `balanced` (standard error 0.10), and 20 epochs were 0.17 above 10
 | Training Corpus | the corpus of `indonesian.model` (UD Indonesian-GSD, Indonesian-CSUI and the news of Indonesian-PUD, 5,821 lines, space-preserving TSV protocol) |
 | Epochs | 20 |
 | Stage-2 Feature Set | `full` |
-| Word F1 (held-out) | 99.58% (PUD, Wikipedia); 99.52% (GSD); 99.36% (CSUI) |
-| Tagged Word F1 (held-out) | 92.56% (PUD, Wikipedia); 92.75% (GSD); 92.63% (CSUI) |
+| Word F1 (held-out) | 99.60% (PUD, Wikipedia); 99.58% (GSD); 99.34% (CSUI) |
+| Tagged Word F1 (held-out) | 92.47% (PUD, Wikipedia); 92.86% (GSD); 92.59% (CSUI) |
 | Throughput | not measured |
 | File Size | ~2.7 MB |
 
@@ -1326,8 +1326,8 @@ Tagged Word F1 above `balanced`. See
 | Training Corpus | the corpus of `hebrew.model` (UD Hebrew-IAHLTwiki and Hebrew-IAHLTknesset, 5,052 lines, space-preserving TSV protocol) |
 | Epochs | 40 |
 | Stage-2 Feature Set | `full` |
-| Word F1 (held-out) | 96.63% (IAHLTwiki); 97.02% (IAHLTknesset) |
-| Tagged Word F1 (held-out) | 89.75% (IAHLTwiki); 91.48% (IAHLTknesset) |
+| Word F1 (held-out) | 96.56% (IAHLTwiki); 96.98% (IAHLTknesset) |
+| Tagged Word F1 (held-out) | 89.74% (IAHLTwiki); 91.44% (IAHLTknesset) |
 | Throughput | not measured |
 | File Size | ~3.8 MB |
 
@@ -1363,8 +1363,8 @@ error 0.17). See [Turkish](language-support/turkish.md#pos-tagging).
 | Training Corpus | the corpus of `romanian.model` (UD Romanian-RRT, without three of its sources, and Romanian-SiMoNERo, 29,838 lines, space-preserving TSV protocol) |
 | Epochs | 10 |
 | Stage-2 Feature Set | `full` |
-| Word F1 (held-out) | 99.72% (RRT); 99.90% (SiMoNERo) |
-| Tagged Word F1 (held-out) | 94.32% (RRT); 95.74% (SiMoNERo) |
+| Word F1 (held-out) | 99.71% (RRT); 99.90% (SiMoNERo) |
+| Tagged Word F1 (held-out) | 94.30% (RRT); 95.69% (SiMoNERo) |
 | Throughput | not measured |
 | File Size | ~5.6 MB |
 
@@ -1437,9 +1437,9 @@ and does not have 15% of the words of held-out news. See
 | Epochs | 10 |
 | Stage-2 Feature Set | `full` |
 | Word F1 (held-out) | 100.00% (PUD, Wikipedia) |
-| Tagged Word F1 (held-out) | 93.43% (PUD, Wikipedia) |
+| Tagged Word F1 (held-out) | 93.42% (PUD, Wikipedia) |
 | Throughput | not measured |
-| File Size | ~6.3 MB |
+| File Size | ~6.2 MB |
 
 The feature set and the epochs were chosen on held-out news of PUD (issue #539): `full` was 1.41
 points of Tagged Word F1 above `balanced`. The tags of the Wikipedia sentences come from a language
@@ -1454,8 +1454,8 @@ model that was trained on the news of PUD, and raised the Tagged Word F1 on held
 | Training Corpus | the corpus of `arabic.model` (17,993 lines, space-preserving TSV protocol) |
 | Epochs | 10 |
 | Stage-2 Feature Set | `full` |
-| Word F1 (held-out) | 99.50% (PUD, Wikipedia) |
-| Tagged Word F1 (held-out) | 93.16% (PUD, Wikipedia) |
+| Word F1 (held-out) | 99.45% (PUD, Wikipedia) |
+| Tagged Word F1 (held-out) | 93.09% (PUD, Wikipedia) |
 | Throughput | not measured |
 | File Size | ~7.5 MB |
 
@@ -1510,10 +1510,10 @@ Tagged Word F1 there from 88.7% to 90.9%. See
 | Training Corpus | the corpus of `polish.model` (110,674 lines, space-preserving TSV protocol) |
 | Epochs | 10 |
 | Stage-2 Feature Set | `full` |
-| Word F1 (held-out) | 99.86% (PUD, Wikipedia); 99.88% (NKJP1M-SGJP) |
-| Tagged Word F1 (held-out) | 95.81% (PUD, Wikipedia); 96.72% (NKJP1M-SGJP) |
+| Word F1 (held-out) | 99.86% (PUD, Wikipedia); 99.90% (NKJP1M-SGJP) |
+| Tagged Word F1 (held-out) | 95.81% (PUD, Wikipedia); 96.73% (NKJP1M-SGJP) |
 | Throughput | not measured |
-| File Size | ~17.2 MB |
+| File Size | ~17.3 MB |
 
 Stage 1 uses `TW` and `WD1`, as `polish.model` does. The feature set and the epochs were chosen on the news of UD
 Polish-PUD and on held-out texts of NKJP1M-SGJP (issue #464): `full` was 0.60 and 0.76 points of Tagged Word F1

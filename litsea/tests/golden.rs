@@ -1335,7 +1335,7 @@ fn golden_segment_indonesian() {
             // Quotation marks.
             (
                 "“Baiklah,” kata ibuku.",
-                &["“", "Baik", "lah", ",", "”", " ", "kata", " ", "ibu", "ku", "."],
+                &["“", "Baik", "lah", ",", "”", " ", "kata", " ", "ibuku", "."],
             ),
             // A pronoun before a verb is cut off some verbs only (see the documentation).
             (
@@ -4535,7 +4535,7 @@ fn golden_segment_with_pos_russian_two_stage() {
                     ("5", "NUM"),
                     (",", "PUNCT"),
                     (" ", "X"),
-                    ("кв.", "NOUN"),
+                    ("кв.", "ADJ"),
                     (" ", "X"),
                     ("12", "NUM"),
                     (".", "PUNCT"),
@@ -5927,7 +5927,7 @@ fn golden_segment_with_pos_romanian_two_stage() {
             (
                 "Site-ul are un e-mail; prim-ministrul are 1.250 de pagini.",
                 &[
-                    ("Site", "NOUN"),
+                    ("Site", "VERB"),
                     ("-ul", "DET"),
                     (" ", "X"),
                     ("are", "VERB"),

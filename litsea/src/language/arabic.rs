@@ -3,7 +3,7 @@
 //! [`latin`](super::latin), with the letters, digits and marks of the script in
 //! the classes of the Latin ones.
 
-use super::char_class::{DIGIT_TYPE_ID, LATIN_TYPE_ID, PUNCT_TYPE_ID};
+use super::char_class::{DIGIT_TYPE_ID, LATIN_TYPE_ID, OTHER_TYPE_ID, PUNCT_TYPE_ID};
 use super::english::TYPE_CODES;
 use super::latin::latin_char_type_id;
 use super::spec::LanguageSpec;
@@ -57,8 +57,8 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
 ///   `۔`, the percent sign `٪`, the decimal separator `٫`, the thousands
 ///   separator `٬` and the star `٭` are punctuation, "P" (1).
 ///
-/// The marks on the letters (vowels, `ّ`, the hamza above) and the zero-width
-/// non-joiner stay "O" (0). Types that tell the two scripts apart, and types for
+/// The marks on the letters (vowels, `ّ`, the hamza above), the zero-width
+/// non-joiner and the letters of the other blocks stay "O" (0). Types that tell the two scripts apart, and types for
 /// the marks and the non-joiner, gained 0.03 points of Persian Word F1 at most on
 /// held-out data, and nothing in POS tagging (issue #463).
 ///
@@ -77,6 +77,11 @@ pub(super) fn arabic_char_type_id(c: char) -> u8 {
         '\u{060C}' | '\u{061B}' | '\u{061F}' | '\u{066A}'..='\u{066D}' | '\u{06D4}' => {
             PUNCT_TYPE_ID
         }
+        '\u{0600}'..='\u{06FF}'
+        | '\u{0870}'..='\u{08FF}'
+        | '\u{200C}'
+        | '\u{FB50}'..='\u{FDFF}'
+        | '\u{FE70}'..='\u{FEFF}' => OTHER_TYPE_ID,
         _ => latin_char_type_id(c),
     }
 }
@@ -121,8 +126,16 @@ mod tests {
         assert_eq!(code('\u{06D6}'), "O"); // A Quranic mark
         assert_eq!(code('\u{06DE}'), "O"); // Start of rub el hizb, a symbol
         assert_eq!(code('\u{06FD}'), "O"); // Sindhi ampersand
-        assert_eq!(code('\u{0700}'), "O"); // Syriac
-        assert_eq!(code('\u{0780}'), "O"); // Thaana
+        assert_eq!(code('\u{0700}'), "O"); // Syriac end of paragraph
+        assert_eq!(code('\u{0710}'), "U"); // A letter of Syriac, another script
+        assert_eq!(code('\u{0780}'), "U"); // Thaana
+        // The other blocks of the script, and what is next to them
+        for c in "\u{0870}\u{08A0}\u{08FF}\u{FB50}\u{FDFB}\u{FE70}\u{FEFC}".chars() {
+            assert_eq!(code(c), "O", "{c:?}");
+        }
+        for c in "\u{0860}\u{0900}\u{FB4F}".chars() {
+            assert_eq!(code(c), "U", "{c:?}");
+        }
     }
 
     #[test]
@@ -137,8 +150,16 @@ mod tests {
 
     #[test]
     fn test_other_characters_as_in_latin() {
-        // Only characters of the two blocks differ from the Latin types.
-        let changed = ['\u{0600}'..='\u{06FF}', '\u{0750}'..='\u{077F}'];
+        // Only characters of the script and the non-joiner differ from the Latin
+        // types.
+        let changed = [
+            '\u{0600}'..='\u{06FF}',
+            '\u{0750}'..='\u{077F}',
+            '\u{0870}'..='\u{08FF}',
+            '\u{200C}'..='\u{200C}',
+            '\u{FB50}'..='\u{FDFF}',
+            '\u{FE70}'..='\u{FEFF}',
+        ];
         for c in (0..=0xFFFF).filter_map(char::from_u32).chain(['\u{20000}', '\u{1F600}']) {
             if !changed.iter().any(|range| range.contains(&c)) {
                 assert_eq!(arabic_char_type_id(c), latin_char_type_id(c), "{c:?}");

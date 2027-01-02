@@ -1,6 +1,8 @@
 //! Japanese.
 
-use super::char_class::{OTHER_TYPE_ID, punct_latin_digit};
+use super::char_class::{
+    LATIN_TYPE_ID, OTHER_TYPE_ID, PUNCT_TYPE_ID, other_script_type_id, punct_latin_digit,
+};
 use super::spec::LanguageSpec;
 use crate::packed_model::TemplateSet;
 
@@ -43,7 +45,8 @@ const TYPE_CODES: &[&str] = &["O", "P", "A", "N", "M", "H", "I", "K"];
 /// - "I" (6): Hiragana
 /// - "K" (7): Katakana (full-width and half-width)
 /// - "P" / "A" / "N": see [`punct_latin_digit`]
-/// - "O" (0): Other (fallback)
+/// - Letters of other scripts are "A": see [`other_script_type_id`]
+/// - "O" (0): Other (fallback), including the other kanji and kana
 fn japanese_char_type_id(c: char) -> u8 {
     match c {
         '一' | '二' | '三' | '四' | '五' | '六' | '七' | '八' | '九' | '十' | '百' | '千'
@@ -54,7 +57,17 @@ fn japanese_char_type_id(c: char) -> u8 {
         '\u{3041}'..='\u{3093}' => 6, // "I"
         // ァ-ヴ, ー, half-width ｱ-ﾝ and ﾞﾟ
         '\u{30A1}'..='\u{30F4}' | 'ー' | '\u{FF71}'..='\u{FF9D}' | 'ﾞ' | 'ﾟ' => 7, // "K"
-        _ => punct_latin_digit(c).unwrap_or(OTHER_TYPE_ID),
+        // The other iteration marks
+        '\u{3031}'..='\u{3035}' | '\u{303B}' | '\u{303C}' => PUNCT_TYPE_ID,
+        // Kanji beyond the basic block, and the other kana
+        '\u{3400}'..='\u{4DBF}'
+        | '\u{F900}'..='\u{FAFF}'
+        | '\u{20000}'..='\u{3FFFF}'
+        | '\u{3040}'..='\u{30FF}'
+        | '\u{31F0}'..='\u{31FF}'
+        | '\u{FF66}'..='\u{FF9F}'
+        | '\u{1AFF0}'..='\u{1B16F}' => OTHER_TYPE_ID,
+        _ => punct_latin_digit(c).unwrap_or_else(|| other_script_type_id(c, LATIN_TYPE_ID)),
     }
 }
 
@@ -89,6 +102,18 @@ mod tests {
         assert_eq!(lang.char_type('5'), "N"); // Digit
         assert_eq!(lang.char_type('５'), "N"); // Full-width digit
         assert_eq!(lang.char_type('@'), "O"); // Other
+        // Kanji outside the basic block, radicals and the other kana
+        for c in "\u{2F00}㐂\u{FA19}𠮟ゔゝゞヷヽㇰｦ\u{1B001}".chars() {
+            assert_eq!(lang.char_type(c), "O", "{c:?}");
+        }
+        // The other iteration marks
+        for c in "〱〵〻〼".chars() {
+            assert_eq!(lang.char_type(c), "P", "{c:?}");
+        }
+        // Letters of other scripts, and of Latin ones with diacritics
+        for c in "СδשاकไགกĀé한\u{0301}".chars() {
+            assert_eq!(lang.char_type(c), "A", "{c:?}");
+        }
     }
 
     #[test]

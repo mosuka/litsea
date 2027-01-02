@@ -25,6 +25,7 @@
 
 mod adaboost;
 pub mod corpus;
+mod emoji;
 pub mod error;
 pub mod evaluation;
 mod features;

@@ -50,7 +50,7 @@ mod tests {
         assert_eq!(code('\u{200C}'), "A");
         assert_eq!(code('\u{200D}'), "A");
         // The edges of the ranges, and what lies between them
-        assert_eq!(code('\u{08FF}'), "O"); // An Arabic mark
+        assert_eq!(code('\u{08FF}'), "U"); // An Arabic mark
         assert_eq!(code('\u{0900}'), "A"); // Inverted candrabindu
         assert_eq!(code('\u{0963}'), "A"); // Vowel sign vocalic LL
         assert_eq!(code('।'), "P");
@@ -60,7 +60,7 @@ mod tests {
         assert_eq!(code('॰'), "P");
         assert_eq!(code('\u{0971}'), "A"); // High spacing dot
         assert_eq!(code('\u{097F}'), "A"); // Letter BBA
-        assert_eq!(code('\u{0980}'), "O"); // A letter of Bengali
+        assert_eq!(code('\u{0980}'), "U"); // A letter of Bengali
     }
 
     /// A word of a user dictionary may not start or end between two letters,

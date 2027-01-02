@@ -6,31 +6,31 @@ Litseaは、`Language` 列挙型に基づく統一的なフレームワークを
 
 | Language | Enum Variant | CLI Values | Feature Templates | 単語 F1（held-out） |
 |----------|-------------|------------|-------------------|---------------------|
-| 日本語 | `Language::Japanese` | `japanese`, `ja` | 46 | 97.16% |
-| 中国語 | `Language::Chinese` | `chinese`, `zh` | 42 | 90.73%（繁体字）/ 90.62%（簡体字） |
-| 韓国語 | `Language::Korean` | `korean`, `ko` | 38 | 99.90% |
+| 日本語 | `Language::Japanese` | `japanese`, `ja` | 46 | 97.18% |
+| 中国語 | `Language::Chinese` | `chinese`, `zh` | 42 | 90.58%（繁体字）/ 90.63%（簡体字） |
+| 韓国語 | `Language::Korean` | `korean`, `ko` | 38 | 99.91% |
 | 英語 | `Language::English` | `english`, `en` | 42 | 98.52% |
-| タイ語 | `Language::Thai` | `thai`, `th` | 45 | 89.00% |
-| 古典中国語 | `Language::ClassicalChinese` | `classical_chinese`, `lzh` | 38 | 98.25%（学習から除いた作品では 95.16%） |
+| タイ語 | `Language::Thai` | `thai`, `th` | 45 | 88.63% |
+| 古典中国語 | `Language::ClassicalChinese` | `classical_chinese`, `lzh` | 38 | 98.32%（学習から除いた作品では 95.19%） |
 | ベトナム語 | `Language::Vietnamese` | `vietnamese`, `vi` | 41 | 91.05% |
-| 広東語 | `Language::Cantonese` | `cantonese`, `yue` | 42 | 学習から除いた文書で 86.76%（どの選択にも使わなかった文書では 85.22%） |
-| ラオ語 | `Language::Lao` | `lao`, `lo` | 45 | 85.30%（HVULao_NLP） |
-| フランス語 | `Language::French` | `french`, `fr` | 42 | 99.78%（GSD）、99.61%（ParisStories）、99.59%（Rhapsodie） |
+| 広東語 | `Language::Cantonese` | `cantonese`, `yue` | 42 | 学習から除いた文書で 86.85%（どの選択にも使わなかった文書では 85.83%） |
+| ラオ語 | `Language::Lao` | `lao`, `lo` | 45 | 85.31%（HVULao_NLP） |
+| フランス語 | `Language::French` | `french`, `fr` | 42 | 99.79%（GSD）、99.62%（ParisStories）、99.62%（Rhapsodie） |
 | 古典チベット語 | `Language::ClassicalTibetan` | `classical_tibetan`, `xct` | 49 | 学習から除いたテキストの一部で 91.47% |
-| スペイン語 | `Language::Spanish` | `spanish`, `es` | 42 | 99.80%（GSD）、99.94%（AnCora） |
-| ポルトガル語 | `Language::Portuguese` | `portuguese`, `pt` | 42 | 99.80%（Alienista）、99.94%（Porttinari） |
-| ロシア語 | `Language::Russian` | `russian`, `ru` | 42 | 99.28%（GSD）、99.23%（Taiga） |
-| ドイツ語 | `Language::German` | `german`, `de` | 42 | 99.84%（PUD の Wikipedia）、99.89%（GSD） |
+| スペイン語 | `Language::Spanish` | `spanish`, `es` | 42 | 99.81%（GSD）、99.94%（AnCora） |
+| ポルトガル語 | `Language::Portuguese` | `portuguese`, `pt` | 42 | 99.81%（Alienista）、99.93%（Porttinari） |
+| ロシア語 | `Language::Russian` | `russian`, `ru` | 42 | 99.25%（GSD）、99.22%（Taiga） |
+| ドイツ語 | `Language::German` | `german`, `de` | 42 | 99.84%（PUD の Wikipedia）、99.90%（GSD） |
 | ペルシア語 | `Language::Persian` | `persian`, `fa` | 43 | 99.76% |
-| インドネシア語 | `Language::Indonesian` | `indonesian`, `id` | 43 | 99.57%（PUD の Wikipedia）、99.55%（GSD）、99.38%（CSUI） |
-| ヘブライ語 | `Language::Hebrew` | `hebrew`, `he` | 45 | 96.53%（IAHLTwiki）、96.85%（IAHLTknesset） |
+| インドネシア語 | `Language::Indonesian` | `indonesian`, `id` | 43 | 99.61%（PUD の Wikipedia）、99.53%（GSD）、99.38%（CSUI） |
+| ヘブライ語 | `Language::Hebrew` | `hebrew`, `he` | 45 | 96.47%（IAHLTwiki）、96.83%（IAHLTknesset） |
 | トルコ語 | `Language::Turkish` | `turkish`, `tr` | 44 | 99.43%（PUD の Wikipedia）、99.27%（BOUN） |
-| ルーマニア語 | `Language::Romanian` | `romanian`, `ro` | 42 | 99.67%（RRT）、99.94%（SiMoNERo） |
+| ルーマニア語 | `Language::Romanian` | `romanian`, `ro` | 42 | 99.72%（RRT）、99.93%（SiMoNERo） |
 | オランダ語 | `Language::Dutch` | `dutch`, `nl` | 42 | 99.95%（LassySmall）、99.92%（Alpino） |
 | チェコ語 | `Language::Czech` | `czech`, `cs` | 38 | 99.83%（PUD の Wikipedia）、100.00%（CAC） |
 | イタリア語 | `Language::Italian` | `italian`, `it` | 43 | 99.86%（PUD の Wikipedia）、99.48%（TWITTIRO） |
 | ヒンディー語 | `Language::Hindi` | `hindi`, `hi` | 38 | 100.00%（PUD の Wikipedia） |
-| アラビア語 | `Language::Arabic` | `arabic`, `ar` | 45 | 99.55%（PUD の Wikipedia） |
+| アラビア語 | `Language::Arabic` | `arabic`, `ar` | 45 | 99.47%（PUD の Wikipedia） |
 | アフリカーンス語 | `Language::Afrikaans` | `afrikaans`, `af` | 42 | 99.92%（AfriBooms） |
 | マラーティー語 | `Language::Marathi` | `marathi`, `mr` | 38 | 100.00%（UFAL） |
 | ポーランド語 | `Language::Polish` | `polish`, `pl` | 43 | 99.87%（PUD の Wikipedia）、99.90%（NKJP1M-SGJP） |
@@ -153,12 +153,12 @@ let err = "klingon".parse::<Language>();         // Err(...)
 
 | 言語 | `WC` | `TW` | `QW` | `SY` | `WD` | `KW` | 登録語は単位の境界だけ | 空白保持コーパス | タグなしの `<language>.model` |
 |---|---|---|---|---|---|---|---|---|---|
-| `japanese` | はい | はい | いいえ | いいえ | いいえ | いいえ | いいえ | いいえ | いいえ |
+| `japanese` | はい | はい | いいえ | いいえ | いいえ | いいえ | いいえ | はい | いいえ |
 | `chinese` | はい | いいえ | いいえ | いいえ | いいえ | いいえ | いいえ | いいえ | いいえ |
 | `korean` | いいえ | いいえ | いいえ | いいえ | いいえ | いいえ | はい | はい | はい |
 | `english` | いいえ | はい | いいえ | いいえ | いいえ | いいえ | はい | はい | はい |
 | `thai` | いいえ | はい | はい | いいえ | いいえ | いいえ | いいえ | はい | いいえ |
-| `classical_chinese` | いいえ | いいえ | いいえ | いいえ | いいえ | いいえ | いいえ | いいえ | はい |
+| `classical_chinese` | いいえ | いいえ | いいえ | いいえ | いいえ | いいえ | いいえ | はい | はい |
 | `vietnamese` | いいえ | いいえ | いいえ | はい | いいえ | いいえ | はい | はい | はい |
 | `cantonese` | はい | いいえ | いいえ | いいえ | いいえ | いいえ | いいえ | いいえ | はい |
 | `lao` | いいえ | はい | はい | いいえ | いいえ | いいえ | いいえ | はい | はい |
@@ -184,7 +184,7 @@ let err = "klingon".parse::<Language>();         // Err(...)
 
 - **`WC`、`TW`、`QW`、`SY`、`WD`、`KW`**: その言語が 38 個のベーステンプレートに加える特徴テンプレートのグループ。それぞれ 4 個、4 個、3 個、3 個、1 個、2 個のテンプレートを持ち、古典チベット語の `SY` は 7 個（[特徴量抽出](../algorithm/feature-extraction.md)を参照）
 - **登録語は単位の境界だけ**: ユーザー辞書の登録語を、文字・数字・結合文字・ゼロ幅接合子と非接合子の連なりの端で始まり、端で終わる箇所だけに適用する（issue #357）。ヘブライ語、トルコ語、アラビア語では、登録語に続けて書いた語を切るのにも役立てる（[ヘブライ語](hebrew.md#ユーザー辞書)、[トルコ語](turkish.md#ユーザー辞書)、[アラビア語](arabic.md#ユーザー辞書)を参照）。ほかの言語では、その文字列が現れる場所すべてに適用する（[ユーザー辞書](../litsea/segmenter.md#ユーザー辞書)を参照）
-- **空白保持コーパス**: その言語のテキストには空白があり、同梱のモデルは、空白をトークンとして残したコーパスで学習している。そのため、モデルは空白を 1 つのトークンとして出力する。ほかの言語のテキストには空白がない（[コーパスの準備](../training-guide/preparing-corpus.md)を参照）
+- **空白保持コーパス**: 同梱のモデルは、テキストの空白をトークンとして残したコーパスで学習している。日本語と古典中国語では空白は少なく、日本語では 7,050 文のうち 115 文に 220 個あり、ほとんどはラテン文字の語の間にある（issue #591）。ほかの言語のコーパスには空白がない（[コーパスの準備](../training-guide/preparing-corpus.md)を参照）
 - **タグなしの `<language>.model`**: 同梱の単語分割モデルを `--tag-free` で、つまり直前の境界判定を読む 16 個のテンプレートを使わずに学習している（[タグなし（pointwise）モデル](../pre-trained-models.md#タグなしpointwiseモデル)を参照）。`<language>_pos.model` は、どの言語でもこれらのテンプレートを使う
 
 ### 韓国語・英語・タイ語にWC特徴量がない理由
@@ -369,3 +369,24 @@ Word F1 は 0.04 ポイント上がり（標準誤差 0.02）、`QW` と `WC` �
 同じ文字で書くマラーティー語（issue #455）も、同じタイプを使います（[マラーティー語](marathi.md#文字タイプ)を参照）。
 ポーランド語（issue #464）は、フランス語の文字タイプをそのまま使います（[ポーランド語](polish.md#文字タイプ)を参照）。
 アラビア語（issue #540）は、同じアラビア文字で書くペルシア語の文字タイプを使います（[アラビア語](arabic.md#文字タイプ)を参照）。
+
+### 別の文字の語
+
+どの言語でも、続けて書いた別の文字の字は 1 語にします（issue #591）。日本語の文の中の `Сергей` や、
+チェコ語の文の中の `서울` です。空白を入れずに書く言語でも同じで、続けて書いた 2 つの語は 1 つの
+トークンになります。品詞を付けるモデルは、これらに単語の品詞（ほとんどは `PROPN` か `NOUN`、
+中国語と広東語ではほとんどが `X`）を付けます。
+
+これらの字の種別はラテン文字と同じです（[別の文字の字](../algorithm/character-type-classification.md#別の文字の字)を
+参照）。そのため、モデルが学習データのラテン文字やその言語自身の文字から学んだことが、そのまま当てはまります。
+タイ語、古典中国語、古典チベット語の学習データには別の文字の字がほとんどないので、`litsea corpus augment` が
+これらの字を含む文を 100 文ずつ足します。名詞か名前の位置に、2〜10 字をでたらめに並べた語を置いた文です。
+
+ゴールドデータの文に、11〜13 種類の別の文字の語を入れると、どの同梱モデルでも 98.1% 以上の箇所で
+1 語のまま残ります。以前は、56 個のモデルのうち 35 個が 95% 未満で、そのうち 13 個は 1% 未満でした。
+
+残る制限は 2 つです:
+
+- 中国語と広東語のモデルは、ラテン文字の語の一部を切ります（`Micros` と `oft`）。コーパスから、そうした語の間の
+  空白が失われているためです（[空白保持 TSV コーパス](../training-guide/preparing-corpus.md#空白保持-tsv-コーパス)を参照）。
+- 別の文字の数字（`१२`）の種別は記号と同じで、ほとんどのモデルは途中で切ります。

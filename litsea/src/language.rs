@@ -49,6 +49,7 @@ mod vietnamese;
 pub(crate) use char_class::{DIGIT_TYPE_ID, LATIN_TYPE_ID, OTHER_TYPE_ID};
 use spec::LanguageSpec;
 
+use crate::emoji::is_joiner;
 use crate::normalize::{Rewrite, is_stable_bmp};
 use crate::packed_model::TemplateSet;
 use crate::syllable::SyllableSeparator;
@@ -417,14 +418,15 @@ impl Language {
     }
 
     /// [`char_type_id`](Self::char_type_id) with [`STABLE_BIT`] set when the
-    /// character is in the BMP and stable under NFC
-    /// (`crate::normalize::is_stable_bmp`): the table entry as stored, the
+    /// character is in the BMP, stable under NFC
+    /// (`crate::normalize::is_stable_bmp`) and no part of an emoji of several
+    /// characters (`crate::emoji::is_joiner`): the table entry as stored, the
     /// segmenter's per-character read (issue #359). The segmenter tests and
     /// clears the bit over the whole sentence afterwards, which costs less
     /// than testing it character by character.
     ///
     /// # Returns
-    /// The type id, with [`STABLE_BIT`] set for a stable BMP character (never
+    /// The type id, with [`STABLE_BIT`] set for such a BMP character (never
     /// for a character outside the BMP).
     #[inline]
     pub(crate) fn char_type_entry(self, c: char) -> u8 {
@@ -470,13 +472,15 @@ const _: () = {
 const BMP_LEN: usize = 0x1_0000;
 
 /// The bit of a BMP type table entry set when the character is stable under
-/// NFC (issue #359); the type id is the entry without it.
+/// NFC (issue #359) and makes no emoji of several characters (#591); the type
+/// id is the entry without it.
 pub(crate) const STABLE_BIT: u8 = 0x80;
 
 /// Returns the BMP type table of `language`: the id
 /// [`Language::char_type_id_by_range`] gives each BMP code point (0 for the
 /// surrogates, which are not characters), with [`STABLE_BIT`] set for the
-/// characters that are stable under NFC. Built on the language's first
+/// characters that are stable under NFC and make no emoji of several
+/// characters. Built on the language's first
 /// call and kept for the life of the process.
 ///
 /// # Arguments
@@ -495,7 +499,7 @@ fn bmp_type_table(language: Language) -> &'static [u8; BMP_LEN] {
             if let Some(c) = char::from_u32(code) {
                 let type_id = language.char_type_id_by_range(c);
                 debug_assert!(type_id < STABLE_BIT, "type ids fit in seven bits");
-                *id = type_id | if is_stable_bmp(c) { STABLE_BIT } else { 0 };
+                *id = type_id | if is_stable_bmp(c) && !is_joiner(c) { STABLE_BIT } else { 0 };
             }
         }
         table.into_boxed_slice().try_into().expect("the table holds BMP_LEN entries")
@@ -537,8 +541,8 @@ mod tests {
         // char_type_id looks BMP characters up in a table built from the
         // range match (#318). It must give the match's id for every BMP
         // character of every language, and characters above the BMP must
-        // take the match ("O" in every language), not the table entry of
-        // their low 16 bits (A, あ, 一, Ａ and U+FFFF here).
+        // take the match, not the table entry of their low 16 bits (A, あ, 一,
+        // Ａ and U+FFFF here).
         let above_bmp = ['\u{10041}', '\u{13042}', '\u{14E00}', '\u{1FF21}', '\u{10FFFF}'];
         for &language in Language::ALL {
             for c in (0..=0xFFFF).filter_map(char::from_u32).chain(above_bmp) {
@@ -548,8 +552,11 @@ mod tests {
                     "{language}: {c:?}"
                 );
             }
-            for c in above_bmp {
-                assert_eq!(language.char_type(c), "O", "{language}: {c:?}");
+            // The first two are letters of other scripts (Linear B and Egyptian
+            // hieroglyphs), and the others are no characters.
+            let upper = if language.type_codes().contains(&"U") { "U" } else { "A" };
+            for (c, code) in above_bmp.into_iter().zip([upper, upper, "O", "O", "O"]) {
+                assert_eq!(language.char_type(c), code, "{language}: {c:?}");
             }
         }
     }

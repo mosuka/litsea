@@ -46,8 +46,8 @@ flowchart LR
 ```
 
 1. Download a UD treebank: `conllu_file=$(bash scripts/corpus/download_udtreebank.sh -l ja -o /tmp)`
-2. Convert it to a corpus: `litsea corpus convert --format space "$conllu_file" corpus.txt` (without `--format space` for a language written with spaces)
-3. Train a model: `litsea train -l japanese --epochs 50 corpus.txt my.model`
+2. Convert it to a corpus: `litsea corpus convert "$conllu_file" corpus.tsv`
+3. Train a model: `litsea train -l japanese --epochs 50 corpus.tsv my.model`
 4. Score it on text that was not trained on: `litsea evaluate my.model gold.txt`
 5. Segment text: `echo "text" | litsea segment my.model`
 

@@ -36,6 +36,24 @@ ARTICLE = re.compile(r"'{3,}n(?![\w'])")
 HEADING = re.compile(r"^==+([^=\n]+)==+\s*$", re.M)
 
 
+def combining_marks():
+    """Returns the combining marks of all scripts as ranges for a character class.
+
+    To `re`, they are not word characters, which alone would cut a word of another
+    script at each of its vowel signs (the Bengali মুক is three characters, the second
+    one a mark). Those that are written on symbols are left out.
+    """
+    ranges = []
+    for code in range(0x300, 0x1F000):
+        on_symbols = 0x20D0 <= code <= 0x20FF or 0xFE00 <= code <= 0xFE0F
+        if unicodedata.category(chr(code)).startswith("M") and not on_symbols:
+            if ranges and ranges[-1][1] == code - 1:
+                ranges[-1][1] = code
+            else:
+                ranges.append([code, code])
+    return "".join(f"{chr(first)}-{chr(last)}" for first, last in ranges)
+
+
 def pages(path):
     """Yields the title and the wikitext of each article of a dump, or of a
     part of a multistream dump."""

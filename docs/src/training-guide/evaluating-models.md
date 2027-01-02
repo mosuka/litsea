@@ -52,19 +52,19 @@ word matches; **Boundary F1** scores individual boundary decisions.
 
 | Model | Word F1 | Boundary F1 | Training Corpus |
 |-------|---------|-------------|-----------------|
-| japanese.model | 97.16% | 98.79% | UD Japanese-GSD |
-| korean.model | 99.90% | 99.96% | UD Korean-GSD |
-| chinese.model (on GSD, Traditional) | 90.73% | 95.64% | UD Chinese-GSD + Chinese-GSDSimp |
-| chinese.model (on GSDSimp, Simplified) | 90.62% | 95.60% | UD Chinese-GSD + Chinese-GSDSimp |
+| japanese.model | 97.18% | 98.78% | UD Japanese-GSD |
+| korean.model | 99.91% | 99.96% | UD Korean-GSD |
+| chinese.model (on GSD, Traditional) | 90.58% | 95.52% | UD Chinese-GSD + Chinese-GSDSimp |
+| chinese.model (on GSDSimp, Simplified) | 90.63% | 95.59% | UD Chinese-GSD + Chinese-GSDSimp |
 | english.model | 98.52% | 99.25% | UD English-EWT |
-| thai.model | 89.00% | 95.81% | UD Thai-TUD |
-| classical_chinese.model | 98.25% | 99.26% | UD Classical_Chinese-Kyoto |
+| thai.model | 88.63% | 95.63% | UD Thai-TUD |
+| classical_chinese.model | 98.32% | 99.29% | UD Classical_Chinese-Kyoto |
 | vietnamese.model | 91.05% | 96.54% | UD Vietnamese-VTB (train and dev) |
-| french.model (on GSD) | 99.78% | 99.89% | UD French-GSD + French-ParisStories + French-Rhapsodie |
-| spanish.model (on GSD) | 99.80% | 99.93% | UD Spanish-AnCora + Spanish-GSD |
+| french.model (on GSD) | 99.79% | 99.90% | UD French-GSD + French-ParisStories + French-Rhapsodie |
+| spanish.model (on GSD) | 99.81% | 99.93% | UD Spanish-AnCora + Spanish-GSD |
 | spanish.model (on AnCora) | 99.94% | 99.98% | UD Spanish-AnCora + Spanish-GSD |
-| portuguese.model (on Alienista) | 99.80% | 99.93% | six UD Portuguese treebanks (see below) |
-| russian.model (on GSD) | 99.28% | 99.68% | UD Russian-GSD + Russian-Taiga (without the poems) |
+| portuguese.model (on Alienista) | 99.81% | 99.93% | six UD Portuguese treebanks (see below) |
+| russian.model (on GSD) | 99.25% | 99.67% | UD Russian-GSD + Russian-Taiga (without the poems) |
 | german.model (on PUD, Wikipedia) | 99.84% | 99.94% | UD German-GSD (without the news) |
 
 Korean and English are trained and evaluated on text that preserves the
@@ -72,7 +72,7 @@ original spaces (space-preserving TSV corpus; space tokens are excluded
 from the F1 computation). Since spaces mark most word boundaries in these
 two languages, this makes the task easier than for Japanese and Chinese,
 which are written without spaces — the scores are not directly comparable
-across languages. Korean's near-deterministic 99.90% and English's lower
+across languages. Korean's near-deterministic 99.91% and English's lower
 98.52% both come from this same space-preserving protocol; the remaining
 gap is residual ambiguity English keeps even with spaces present
 (contractions, hyphenated compounds, abbreviations). Thai uses the same
@@ -83,7 +83,7 @@ templates gained character triples (issue #336, see
 [Thai](../language-support/thai.md#character-trigrams)), and to 89.05%
 with character 4-grams (issue #343, see
 [Thai](../language-support/thai.md#character-4-grams)). Of the languages
-with a held-out test split, only Lao scores lower (85.30%, on the test
+with a held-out test split, only Lao scores lower (85.31%, on the test
 split of HVULao_NLP, whose segmentation is less consistent than UD
 Thai-TUD's; see [Lao](../language-support/lao.md#pre-trained-models));
 Cantonese, which has no train split, scores lower on documents held out
@@ -100,7 +100,7 @@ French uses the same protocol, and is trained on the train splits of
 three treebanks, UD French-GSD, French-ParisStories and
 French-Rhapsodie. The table scores it on the GSD test split, the only
 one with a gold file in `resources/eval/`; on the ParisStories and
-Rhapsodie test splits `french.model` scores 99.61% and 99.59% Word F1
+Rhapsodie test splits `french.model` scores 99.62% and 99.62% Word F1
 (see [French](../language-support/french.md#pre-trained-models)).
 
 Spanish uses the same protocol too, and is trained on the train splits of
@@ -118,14 +118,14 @@ scores on the others and the commands that rebuild their files.
 Russian uses the same protocol too, and is trained on the train splits of UD
 Russian-GSD and Russian-Taiga, without the poems of Taiga. Only the GSD test
 split has a gold file in `resources/eval/`; on that of Taiga,
-`russian.model` scores 99.23% Word F1 (see
+`russian.model` scores 99.22% Word F1 (see
 [Russian](../language-support/russian.md#pre-trained-models)).
 
 German uses the same protocol too, and is trained on the reviews and the web
 text of the train split of UD German-GSD. Its gold file has the Wikipedia half
 of UD German-PUD instead of the test split of GSD, most of which is news from
 a corpus for research only. On that test split, mended as the training data are,
-`german.model` scores 99.89% Word F1 (see
+`german.model` scores 99.90% Word F1 (see
 [German](../language-support/german.md#pre-trained-models)).
 
 Persian uses the same protocol too, and is not in the table: the test split of UD
@@ -137,13 +137,13 @@ punctuation scores 98.10% Word F1 (see
 Indonesian uses the same protocol too, and is trained on the train splits of UD
 Indonesian-GSD and Indonesian-CSUI and the news of UD Indonesian-PUD. Its gold
 file has the other half of PUD, from Wikipedia. On the test split of GSD, mended as
-the training data are, `indonesian.model` scores 99.55% Word F1, and on that of
+the training data are, `indonesian.model` scores 99.53% Word F1, and on that of
 CSUI 99.38% (see
 [Indonesian](../language-support/indonesian.md#pre-trained-models)).
 
 Hebrew uses the same protocol too, and is trained on the train splits of UD
 Hebrew-IAHLTwiki and Hebrew-IAHLTknesset. Its gold file is the test split of the first
-without one article: `hebrew.model` scores 96.74% Word F1 on it, 96.53% on the
+without one article: `hebrew.model` scores 96.67% Word F1 on it, 96.47% on the
 whole split and 96.85% on that of the second. Cutting at the spaces and around the
 punctuation scores 55.04% on the whole split, since short words are written
 together with the next one (see
@@ -159,7 +159,7 @@ cut in one way, the same model scores 97.60% (see
 
 Romanian uses the same protocol too, and is trained on UD Romanian-RRT, without three of its
 sources, and UD Romanian-SiMoNERo. Its gold file has the sentences of the test split of RRT
-that are from sources with open terms: `romanian.model` scores 99.64% Word F1 on it,
+that are from sources with open terms: `romanian.model` scores 99.58% Word F1 on it,
 99.67% on the whole test split, and 99.94% on that of SiMoNERo. Convert Romanian gold data
 with `litsea corpus convert -l romanian`, as the training data were: on the test split of
 RRT as it was released, the same model scores 99.21% (see
@@ -192,7 +192,7 @@ gold data with `litsea corpus convert -l hindi`, as the training data were.
 
 Arabic uses the same protocol too, and is trained on the news of UD Arabic-PUD and on tagged sentences of
 the Arabic Wikipedia and of Tatoeba. Its gold file has the other half of PUD, from Wikipedia: `arabic.model`
-scores 99.55% Word F1 on it (see [Arabic](../language-support/arabic.md#pre-trained-models)). Convert
+scores 99.47% Word F1 on it (see [Arabic](../language-support/arabic.md#pre-trained-models)). Convert
 Arabic gold data with `litsea corpus convert -l arabic`, as the training data were.
 
 Afrikaans uses the same protocol too, and is trained on UD Afrikaans-AfriBooms and on tagged sentences of the
@@ -244,7 +244,7 @@ splits — held-out for the bundled models, which are trained on the train
 splits, the Vietnamese ones on the train and dev splits):
 
 ```sh
-litsea evaluate models/japanese.model resources/eval/japanese_gsd_test.txt
+litsea evaluate models/japanese.model resources/eval/japanese_gsd_test.tsv
 litsea evaluate models/korean.model resources/eval/korean_gsd_test.tsv
 litsea evaluate models/chinese.model resources/eval/chinese_gsd_test.txt
 litsea evaluate models/english.model resources/eval/english_ewt_test.tsv
@@ -278,7 +278,7 @@ The gold files have tags, so the same files score the POS models, on their
 tags too:
 
 ```sh
-litsea evaluate models/japanese_pos.model resources/eval/japanese_gsd_test.txt
+litsea evaluate models/japanese_pos.model resources/eval/japanese_gsd_test.tsv
 litsea evaluate models/english_pos.model resources/eval/english_ewt_test.tsv
 ```
 

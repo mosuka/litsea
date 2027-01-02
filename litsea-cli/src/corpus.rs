@@ -20,6 +20,8 @@ mod join;
 mod marathi;
 mod mend;
 mod numbers;
+mod open_ends;
+mod other_scripts;
 mod polish;
 mod punctuation;
 mod random;
@@ -117,8 +119,34 @@ type Line<'a> = Vec<Token<'a>>;
 /// spaces between its words: one separated by spaces, or of a language
 /// written without them.
 fn read_spaced(path: &Path) -> Result<Corpus, Box<dyn Error>> {
+    read_tsv(path, |corpus| corpus.sentences().flatten().any(|(word, _)| word == SPACE))
+}
+
+/// Reads a corpus whose words are separated by tabs, of a language that may be
+/// written without spaces.
+///
+/// # Errors
+/// Returns the errors of [`Corpus::read`], and an error for a corpus separated by
+/// spaces, which has words with a space inside and none that is a space.
+fn read_unspaced(path: &Path) -> Result<Corpus, Box<dyn Error>> {
+    read_tsv(path, |corpus| {
+        let any = |is: fn(&str) -> bool| corpus.sentences().flatten().any(|(word, _)| is(word));
+        any(|word| word == SPACE) || !any(|word| word.contains(SPACE))
+    })
+}
+
+/// Reads a corpus whose words are separated by tabs.
+///
+/// # Arguments
+/// * `path` - The corpus.
+/// * `has_spaces` - Whether a corpus has the spaces of its text, as far as its
+///   language has any.
+///
+/// # Errors
+/// Returns the errors of [`Corpus::read`], and an error if `has_spaces` is false.
+fn read_tsv(path: &Path, has_spaces: impl Fn(&Corpus) -> bool) -> Result<Corpus, Box<dyn Error>> {
     let corpus = Corpus::read(&[path], Some(CorpusFormat::Tsv))?;
-    if !corpus.sentences().flatten().any(|(word, _)| word == SPACE) {
+    if !has_spaces(&corpus) {
         return Err(format!(
             "corpus {} has no spaces between its words: this command needs a corpus separated by \
              tabs, with a word ' ' for every space of the text, as `litsea corpus convert` \

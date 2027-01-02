@@ -67,7 +67,7 @@ mod tests {
         assert_eq!(lang.char_type('»'), "P");
         assert_eq!(lang.char_type('\u{2014}'), "P"); // Em dash
         assert_eq!(lang.char_type('№'), "O"); // Numero sign
-        assert_eq!(lang.char_type('\u{0301}'), "O"); // Combining stress mark
+        assert_eq!(lang.char_type('\u{0301}'), "A"); // Combining stress mark
         assert_eq!(lang.char_type(' '), "W");
         assert_eq!(lang.char_type('\u{00A0}'), "W"); // No-break space
         assert_eq!(lang.char_type('\''), "Q"); // Apostrophe

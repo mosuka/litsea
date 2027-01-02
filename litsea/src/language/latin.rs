@@ -88,7 +88,8 @@ mod tests {
         assert_eq!(code('Z'), "U");
         assert_eq!(code('7'), "N");
         assert_eq!(code(';'), "P");
-        assert_eq!(code('あ'), "O");
+        assert_eq!(code('あ'), "U"); // Another script
+        assert_eq!(code('р'), "A");
     }
 
     #[test]

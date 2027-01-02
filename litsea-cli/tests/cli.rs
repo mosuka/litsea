@@ -1360,7 +1360,7 @@ fn test_model_info() {
     let segmentation = info("japanese.model");
     assert_eq!(
         segmentation,
-        "Language: japanese\nKind: segmentation\nFeatures: 39501\nTag-free: no\nBias: 0\n"
+        "Language: japanese\nKind: segmentation\nFeatures: 39484\nTag-free: no\nBias: 0\n"
     );
     assert!(info("korean.model").contains("Tag-free: yes\n"));
     let hebrew = info("hebrew.model");
@@ -1433,8 +1433,9 @@ fn test_help() {
         (&["corpus", "convert", "--help"], "trains both kinds of model"),
         (
             &["corpus", "augment", "--help"],
-            "Language of the corpus: english, vietnamese, french, spanish, portuguese, russian, \
-             german, indonesian, hebrew, turkish, romanian, dutch, czech, italian, polish",
+            "Language of the corpus: japanese, english, thai, classical_chinese, vietnamese, french, \
+             classical_tibetan, spanish, portuguese, russian, german, indonesian, hebrew, \
+             turkish, romanian, dutch, czech, italian, polish",
         ),
         (
             &["corpus", "convert", "--help"],
@@ -1465,6 +1466,11 @@ fn test_help() {
         (
             &["corpus", "augment", "--help"],
             "[default: 600, 300 for English and Italian, and 1200 for German]",
+        ),
+        (
+            &["corpus", "augment", "--help"],
+            "a word of another script (Thai, Classical Chinese, Classical Tibetan). The corpus \
+             must have tags [default: 100]",
         ),
         (&["corpus", "join", "--help"], "[default: 0.25]"),
     ] {
@@ -3439,6 +3445,78 @@ fn test_corpus_seed() {
     }
 }
 
+/// Three languages written without spaces have sentences with a word of another
+/// script in the place of a noun, and the corpus need not have a space.
+#[test]
+fn test_corpus_augment_other_scripts() {
+    let dir = TrainDir::new();
+    let sentence = "子/NOUN\t曰/VERB\t不/ADV\n";
+    let augment = |language: &str, sentences: &str, options: &[&str]| {
+        let corpus = dir.write("corpus.tsv", sentences);
+        dir.corpus(&[&["augment", "-l", language], options, &[&corpus]].concat(), "out.tsv")
+    };
+    let sentences = sentence.repeat(50);
+    let (all, stderr) = augment("lzh", &sentences, &[]);
+    assert_eq!(stderr, "Sentences: 50\nAdded with other scripts: 100\n");
+    assert_eq!(augment("lzh", &sentences, &["--other-scripts", "100"]).0, all);
+    assert_ne!(augment("lzh", &sentences, &["--seed", "1"]).0, all);
+    assert_eq!(all.lines().count(), 150);
+    let added: Vec<&str> = all.lines().filter(|line| !sentence.starts_with(line)).collect();
+    assert_eq!(added.len(), 100);
+    for line in &added {
+        let word = line.strip_suffix("/PROPN\t曰/VERB\t不/ADV").unwrap_or_else(|| panic!("{line}"));
+        assert!(word.chars().count() > 1 && word.chars().all(char::is_alphabetic), "{word}");
+    }
+    // They stand between the others, not after them.
+    let last = all.lines().rev().take_while(|line| added.contains(line)).count();
+    assert!(last < 20, "{all}");
+    let none = ["--other-scripts", "0"];
+    let (same, stderr) = augment("lzh", &sentences, &none);
+    assert_eq!((&*same, &*stderr), (&*sentences, "Sentences: 50\n"));
+
+    // Half of the words have the mark of Tibetan, and none that of Thai.
+    let sentence = "མི་/NOUN\tཡོད་/VERB\t།/PUNCT\t \t།/PUNCT\n";
+    let with_mark = |language| {
+        let (all, _) = augment(language, sentence, &[]);
+        all.lines()
+            .filter(|line| !line.starts_with("མི") && line.contains("་/PROPN"))
+            .count()
+    };
+    assert!((25..=75).contains(&with_mark("xct")));
+    assert_eq!(with_mark("th"), 0);
+}
+
+/// `corpus augment` adds sentences without the full stop at their end.
+#[test]
+fn test_corpus_augment_open_ends() {
+    let dir = TrainDir::new();
+    // Some lines have spaces, and the words need no tags.
+    let sentences = "私\tは\t学生\tです\t。\nNew\t \tYork\tです\t。\nはい\n".repeat(40);
+    let corpus = dir.write("corpus.tsv", &sentences);
+    let augment = |options: &[&str]| {
+        dir.corpus(&[&["augment", "-l", "ja"], options, &[&corpus]].concat(), "out.tsv")
+    };
+    let (all, stderr) = augment(&[]);
+    assert_eq!(stderr, "Sentences: 120\nAdded with open ends: 100\n");
+    let count = |line: &str| all.lines().filter(|other| *other == line).count();
+    let added = [count("私\tは\t学生\tです"), count("New\t \tYork\tです")];
+    assert_eq!(added[0] + added[1], 100);
+    // Each of the 80 sentences is copied once, and 20 of them again.
+    assert!(added.iter().all(|&n| (40..=60).contains(&n)), "{added:?}");
+    assert_eq!(all.lines().count(), 220);
+    assert!(all.lines().rev().take_while(|line| line.ends_with("です")).count() < 20);
+    let (same, stderr) = augment(&["--open-ends", "0"]);
+    assert_eq!((&*same, &*stderr), (&*sentences, "Sentences: 120\n"));
+    assert_eq!(augment(&["--open-ends", "3"]).0.lines().count(), 123);
+
+    // The corpus need not have a space.
+    let corpus = dir.write("corpus.tsv", "私\tは\t学生\tです\t。\n");
+    let args = ["augment", "-l", "ja", "--open-ends", "1", &*corpus];
+    let (mut all, _) = dir.corpus(&args, "out.tsv");
+    all = all.replace("。", "").replace("\t\n", "\n");
+    assert_eq!(all, "私\tは\t学生\tです\n".repeat(2));
+}
+
 /// `corpus join` with a share, and with a limit.
 #[test]
 fn test_corpus_join() {
@@ -3480,10 +3558,10 @@ fn test_corpus_augment_and_join_errors() {
         (&["augment", "-l", "en", &*spaced], "required arguments were not provided"),
         (&["augment", &*spaced, &*out], "--language <LANGUAGE>"),
         (
-            &["augment", "-l", "ja", &*spaced, &*out],
-            "there is nothing to add for japanese, only for english, vietnamese, french, spanish, \
-             portuguese, russian, german, indonesian, hebrew, turkish, romanian, dutch, czech, \
-             italian, polish",
+            &["augment", "-l", "zh", &*spaced, &*out],
+            "there is nothing to add for chinese, only for japanese, english, thai, classical_chinese, \
+             vietnamese, french, classical_tibetan, spanish, portuguese, russian, german, \
+             indonesian, hebrew, turkish, romanian, dutch, czech, italian, polish",
         ),
         (&["augment", "-l", "xx", &*spaced, &*out], "Unsupported language: 'xx'"),
         (
@@ -3542,6 +3620,38 @@ fn test_corpus_augment_and_join_errors() {
         (
             &["augment", "-l", "id", "--abbreviations", "0", &*tagged, &*out],
             "tagged.tsv: no sentence has `nya` after a noun; `--attached-words 0` adds none",
+        ),
+        (
+            &["augment", "-l", "fr", "--other-scripts", "0", &*spaced, &*out],
+            "--other-scripts is for thai, classical_chinese, classical_tibetan, not for french",
+        ),
+        // It has words of its own language, but not one in each column.
+        (
+            &["augment", "-l", "th", &*words, &*out],
+            "words.txt has no spaces between its words",
+        ),
+        (&["augment", "-l", "th", &*spaced, &*out], "cannot add other scripts to corpus"),
+        (
+            &["augment", "-l", "th", &*spaced, &*out],
+            "it has no tags, which tell where they stand; `--other-scripts 0` adds none",
+        ),
+        (
+            &["augment", "-l", "lzh", &*tagged, &*out],
+            "tagged.tsv: no sentence of up to 100 words has a noun or a name; `--other-scripts 0` \
+             adds none",
+        ),
+        (
+            &["augment", "-l", "th", "--open-ends", "0", &*spaced, &*out],
+            "--open-ends is for japanese, not for thai",
+        ),
+        (
+            &["augment", "-l", "ja", &*words, &*out],
+            "words.txt has no spaces between its words",
+        ),
+        (&["augment", "-l", "ja", &*spaced, &*out], "cannot add open ends to corpus"),
+        (
+            &["augment", "-l", "ja", &*spaced, &*out],
+            "spaced.tsv: no sentence ends with `。` after a word; `--open-ends 0` adds none",
         ),
         (
             &["augment", "-l", "fr", "--punctuation", "1", &*spaced, &*out],

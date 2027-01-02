@@ -16,7 +16,7 @@ echo "LitseaはTinySegmenterを参考に開発された、Rustで実装された
 Output:
 
 ```text
-Litsea は Tiny Segmenter を 参考 に 開発 さ れ た 、 Rust で 実装 さ れ た 極めて コンパクト な 単語 分割 ソフトウェア です 。
+Litsea は TinySegmenter を 参考 に 開発 さ れ た 、 Rust で 実装 さ れ た 極めて コンパクト な 単語 分割 ソフトウェア です 。
 ```
 
 **Chinese:**

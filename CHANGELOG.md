@@ -14,10 +14,10 @@
   edge of a run of letters, as in English. The models are trained on the
   train splits of UD French-GSD, French-ParisStories and French-Rhapsodie
   (CC BY-SA 4.0), half of the sentences rewritten with U+2019 apostrophes
-  and the no-break spaces of typeset French. `models/french.model` (255 KB, tag-free, not
-  pruned) scores word F1 99.78% on the GSD test split, 99.61% on
-  ParisStories' and 99.59% on Rhapsodie's, and `models/french_pos.model`
-  (4.8 MB, `full`) 99.81% and tagged word F1 94.77% on GSD. The GSD test
+  and the no-break spaces of typeset French. `models/french.model` (252 KB, tag-free, not
+  pruned) scores word F1 99.79% on the GSD test split, 99.62% on
+  ParisStories' and 99.62% on Rhapsodie's, and `models/french_pos.model`
+  (4.8 MB, `full`) 99.78% and tagged word F1 94.85% on GSD. The GSD test
   split is in `resources/eval`. `scripts/corpus/download_udtreebank.sh` takes
   `fr`, `fr-parisstories` and `fr-rhapsodie`. The `external_corpus` and
   `segment_into` benches run both models on `resources/madame_bovary.txt`
@@ -35,8 +35,8 @@
   `scripts/corpus/download_tibetan.sh` and `scripts/corpus/corpus_tibetan.py` prepare.
   `models/classical_tibetan.model` (3.7 MB, tag-free, not pruned) scores
   word F1 91.47% on texts held out of training, and
-  `models/classical_tibetan_pos.model` (6.7 MB, `full`) 91.67% and tagged
-  word F1 87.01%. The last fifth of the pages is in `resources/eval`; the
+  `models/classical_tibetan_pos.model` (6.7 MB, `full`) 91.69% and tagged
+  word F1 87.00%. The last fifth of the pages is in `resources/eval`; the
   bundled models are trained on it too. The `external_corpus` and
   `segment_into` benches run both models on `resources/jatakanidana.txt`
   (the Jātaka-nidāna of the Derge Kangyur, ~659 KB, public domain).
@@ -48,10 +48,10 @@
   verb is a word of its own (`hacer`, `se`). The models are trained on the
   train splits of UD Spanish-AnCora (CC BY 4.0) and Spanish-GSD (CC BY-SA
   4.0), half of the sentences rewritten with guillemets or curly quotation
-  marks, dashes and no-break spaces. `models/spanish.model` (212 KB, tag-free, not
-  pruned) scores word F1 99.80% on the GSD test split and 99.94% on
+  marks, dashes and no-break spaces. `models/spanish.model` (205 KB, tag-free, not
+  pruned) scores word F1 99.81% on the GSD test split and 99.94% on
   AnCora's, and `models/spanish_pos.model` (6.1 MB, `full`) tagged word F1
-  93.30% and 96.10%. The GSD test split is in `resources/eval`.
+  93.29% and 96.17%. The GSD test split is in `resources/eval`.
   `scripts/corpus/download_udtreebank.sh` takes `es` and `es-gsd`. The
   `external_corpus` and `segment_into` benches run both models on
   `resources/los_pazos_de_ulloa.txt` (Pardo Bazán, ~505 KB, Project
@@ -66,10 +66,10 @@
   are trained on the train splits of UD Portuguese-Porttinari, -PetroGold,
   -PortJur, -DANTEStocks, -Alienista and, of -Bosque, the sentences from
   Folha de S. Paulo; see the License chapter of the documentation for what
-  is known of the rights to the texts. `models/portuguese.model` (403 KB,
-  tag-free, not pruned) scores word F1 99.80% on the Alienista test split
-  and 99.94% on Porttinari's, and `models/portuguese_pos.model` (5.2 MB,
-  `full`) tagged word F1 92.46% and 94.91%. The Alienista test split is in
+  is known of the rights to the texts. `models/portuguese.model` (402 KB,
+  tag-free, not pruned) scores word F1 99.81% on the Alienista test split
+  and 99.93% on Porttinari's, and `models/portuguese_pos.model` (5.2 MB,
+  `full`) tagged word F1 92.46% and 94.92%. The Alienista test split is in
   `resources/eval`. `scripts/corpus/download_udtreebank.sh` takes `pt`,
   `pt-bosque`, `pt-petrogold`, `pt-portjur`, `pt-dantestocks` and
   `pt-alienista`. The `external_corpus` and `segment_into` benches run both
@@ -84,10 +84,10 @@
   Cyrillic). The models are trained on the train splits of UD Russian-GSD and,
   without its poems, UD Russian-Taiga (both CC BY-SA 4.0); see the License
   chapter of the documentation for what is known of the rights to the texts.
-  `models/russian.model` (675 KB, tag-free, not pruned) scores word F1 99.28%
-  on the GSD test split and 99.23% on Taiga's, and `models/russian_pos.model`
-  (18.6 MB, `full`, the largest of the bundled models) tagged word F1 94.31%
-  and 94.23%. The GSD test split is in `resources/eval`. `litsea corpus
+  `models/russian.model` (664 KB, tag-free, not pruned) scores word F1 99.25%
+  on the GSD test split and 99.22% on Taiga's, and `models/russian_pos.model`
+  (18.6 MB, `full`, the largest of the bundled models) tagged word F1 94.26%
+  and 94.25%. The GSD test split is in `resources/eval`. `litsea corpus
   augment -l russian` writes the quotation marks and dashes of real text and
   adds sentences for abbreviations such as `ул.`, and
   `scripts/corpus/download_udtreebank.sh` takes `ru` and `ru-taiga`. The
@@ -100,10 +100,10 @@
   `Language.GERMAN` in Python and Java), with French's character types and
   templates. The models are trained on the reviews and the web text of the
   train split of UD German-GSD (CC BY-SA 4.0), without its news, which are
-  from a corpus for research only. `models/german.model` (201 KB, tag-free,
+  from a corpus for research only. `models/german.model` (202 KB, tag-free,
   not pruned) scores word F1 99.84% on the Wikipedia sentences of UD
-  German-PUD and 99.89% on the GSD test split, and `models/german_pos.model`
-  (4.8 MB, `full`) tagged word F1 91.15% and 93.18%. Those sentences of PUD
+  German-PUD and 99.90% on the GSD test split, and `models/german_pos.model`
+  (4.8 MB, `full`) tagged word F1 91.16% and 93.25%. Those sentences of PUD
   are in `resources/eval` (CC BY-SA 3.0). `litsea corpus augment -l german`
   first mends the text of the treebank, which has spaces around the hyphens
   of compounds and sentences cut in two (`--no-mend` leaves it as it is), and
@@ -144,10 +144,10 @@
   Indonesian-GSD and Indonesian-CSUI (CC BY-SA 4.0) and on the news of UD
   Indonesian-PUD (CC BY-SA 3.0); see the License chapter of the documentation for
   the terms of the treebank that CSUI was made from. `models/indonesian.model`
-  (279 KB, tag-free, not pruned) scores word F1 99.57% on the Wikipedia
-  sentences of PUD, 99.55% on the GSD test split and 99.38% on CSUI's, and
-  `models/indonesian_pos.model` (2.7 MB, `full`) tagged word F1 92.56%,
-  92.75% and 92.63%. Those sentences of PUD are in `resources/eval`.
+  (274 KB, tag-free, not pruned) scores word F1 99.61% on the Wikipedia
+  sentences of PUD, 99.53% on the GSD test split and 99.38% on CSUI's, and
+  `models/indonesian_pos.model` (2.7 MB, `full`) tagged word F1 92.47%,
+  92.86% and 92.59%. Those sentences of PUD are in `resources/eval`.
   `litsea corpus augment -l indonesian` mends the text of GSD, which has spaces
   around its hyphens and before its percent signs, writes `7,3%` for
   `7,3 persen`, and adds sentences for abbreviations and, with the new option
@@ -167,9 +167,9 @@
   trained on the train splits of UD Hebrew-IAHLTwiki and Hebrew-IAHLTknesset (CC
   BY-SA 4.0); see the License chapter of the documentation for the source of the
   latter, minutes of the parliament. `models/hebrew.model` (1.3 MB, tag-free, not
-  pruned) scores word F1 96.53% on the test split of IAHLTwiki and 96.85% on
+  pruned) scores word F1 96.47% on the test split of IAHLTwiki and 96.83% on
   that of IAHLTknesset, and `models/hebrew_pos.model` (3.8 MB, `full`) tagged word
-  F1 89.75% and 91.48%. The test split of IAHLTwiki is in `resources/eval`,
+  F1 89.74% and 91.44%. The test split of IAHLTwiki is in `resources/eval`,
   without one article. `litsea corpus augment -l hebrew` cuts the ranges of
   numbers that the treebank keeps as one word, and changes some integers to
   decimals, numbers with a comma, and ranges (`--numbers`).
@@ -211,9 +211,9 @@
   without three of its sources, and UD Romanian-SiMoNERo (CC BY-SA 4.0); see the
   License chapter of the documentation for the sources of their text. Each training
   sentence is there again without its diacritics, as Romanian is often typed.
-  `models/romanian.model` (193 KB, tag-free, not pruned) scores word F1 99.67% on
-  the test split of RRT and 99.94% on that of SiMoNERo, and
-  `models/romanian_pos.model` (5.6 MB, `full`) tagged word F1 94.32% and 95.74%.
+  `models/romanian.model` (191 KB, tag-free, not pruned) scores word F1 99.72% on
+  the test split of RRT and 99.93% on that of SiMoNERo, and
+  `models/romanian_pos.model` (5.6 MB, `full`) tagged word F1 94.30% and 95.69%.
   The sentences of the former from EU law, the European Medicines Agency and
   Wikipedia are in `resources/eval`. `litsea corpus convert --language romanian` cuts
   the words of the two treebanks in one way, and `litsea corpus augment -l romanian`
@@ -284,9 +284,9 @@
   `resources/train/hindi_wikipedia.tsv` (CC BY-SA 4.0), 11,000 lines of the Hindi Wikipedia that
   MuRIL, a language model trained on the same news, tagged: the larger treebank of Hindi allows no
   commercial use. With this file, the tagged word F1 on held-out news rose from 89.69% to
-  94.05%. `scripts/corpus/corpus_hindi.py` makes it. `models/hindi.model` (147 KB, tag-free, not
+  94.05%. `scripts/corpus/corpus_hindi.py` makes it. `models/hindi.model` (105 KB, tag-free, not
   pruned) scores word F1 100.00% on the Wikipedia sentences of PUD, which are in
-  `resources/eval`, and `models/hindi_pos.model` (6.3 MB, `full`) tagged word F1 93.43%.
+  `resources/eval`, and `models/hindi_pos.model` (6.2 MB, `full`) tagged word F1 93.42%.
   `litsea corpus convert --language hindi` cuts the abbreviations, ranges and amounts of the treebank
   in one way, and `litsea corpus join` takes a danda (`।`) for the end of a sentence.
   `scripts/corpus/download_udtreebank.sh` takes `hi`. The `external_corpus` and `segment_into`
@@ -303,8 +303,8 @@
   model trained on the same news, cut and tagged these two with the help of a dictionary: the larger
   treebank of Arabic allows no commercial use. With them, the tagged word F1 on held-out news rose from
   85.53% to 92.67%. `scripts/corpus/corpus_arabic.py` makes them. `models/arabic.model`
-  (2.0 MB, tag-free, not pruned) scores word F1 99.55% on the Wikipedia sentences of PUD, which are
-  in `resources/eval`, and `models/arabic_pos.model` (7.5 MB, `full`) tagged word F1 93.16%.
+  (2.0 MB, tag-free, not pruned) scores word F1 99.47% on the Wikipedia sentences of PUD, which are
+  in `resources/eval`, and `models/arabic_pos.model` (7.5 MB, `full`) tagged word F1 93.09%.
   `litsea corpus convert --language arabic` cuts the words of the treebank in one way.
   `scripts/corpus/download_udtreebank.sh` takes `ar`. The `external_corpus` and `segment_into`
   benches run both models on `resources/al_ajniha_al_mutakassira.txt` (Kahlil Gibran, ~167 KB,
@@ -354,8 +354,8 @@
   writes some numbers in other forms, and adds each paragraph again without its diacritics. With the added
   sentences, the words of the Polish Wikipedia that are cut wrongly fell from 474 to 313 in 1.7 million,
   and 99.8% of the verbs in `-ście` are cut instead of 51.5%. `models/polish.model`
-  (982 KB, not pruned) scores word F1 99.87% on the 500 Wikipedia sentences of UD
-  Polish-PUD, which are in `resources/eval`, and `models/polish_pos.model` (17.2 MB, `full`) tagged
+  (974 KB, not pruned) scores word F1 99.87% on the 500 Wikipedia sentences of UD
+  Polish-PUD, which are in `resources/eval`, and `models/polish_pos.model` (17.3 MB, `full`) tagged
   word F1 95.81%. Unlike those of the other languages with spaces between words, `polish.model` is
   not tag-free: without the features of the boundaries before, it cut on one side of a hyphen only.
   `scripts/corpus/download_udtreebank.sh` takes `pl`. The `external_corpus` and `segment_into` benches
@@ -387,7 +387,10 @@
     writes those that are missing (Czech), adds the sentences again without diacritics (Romanian, Czech,
     Polish), and
     adds sentences from which a model learns
-    common titles (`Prof.`, `Sra.`), initials and other abbreviations (#501)
+    common titles (`Prof.`, `Sra.`), initials and other abbreviations (#501). To
+    the corpora of Thai, Classical Chinese and Classical Tibetan it adds sentences
+    with a word of another script (`--other-scripts`), and to that of Japanese
+    sentences without their full stop (`--open-ends`) (#591)
   - `join` puts some sentences into one line, for training, or for scoring a
     model on lines of several sentences (#501)
 
@@ -456,14 +459,15 @@
 
   | Model | File size | Word F1 on the test split |
   |-------|-----------|---------------------------|
-  | `japanese.model` | 1.2 MB (2.5 MB) | 97.16% (97.20%) |
-  | `chinese.model` | 1.7 MB (2.3 MB) | 90.73% (90.46%), Simplified 90.62% (90.33%) |
+  | `japanese.model` | 1.2 MB (2.5 MB) | 97.18% (97.20%) |
+  | `chinese.model` | 1.7 MB (2.3 MB) | 90.58% (90.46%), Simplified 90.63% (90.33%) |
   | `english.model` | 196 KB (266 KB) | 98.52% (98.59%) |
-  | `thai.model` | 581 KB (1.2 MB) | 89.00% (89.05%) |
-  | `classical_chinese.model` | 564 KB (1.2 MB) | 98.25% (98.31%) |
+  | `thai.model` | 580 KB (1.2 MB) | 88.63% (89.05%) |
+  | `classical_chinese.model` | 567 KB (1.2 MB) | 98.32% (98.31%) |
 
-  In parentheses are the values of 0.20.0. The Cantonese, Japanese POS, Chinese
-  POS, Thai POS and Classical Chinese POS models have the weights that they had.
+  In parentheses are the values of 0.20.0. The scores are those after the change
+  for words of other scripts (#591, below), for which all of these but
+  `english.model` are trained once more.
 
 - The English, Korean and Vietnamese models, for segmentation and POS, are
   trained with some of the training sentences joined into one line, as are the
@@ -473,9 +477,9 @@
   home. She stayed.` with `home.` as one word. On the test splits with up to five
   sentences per line, word F1 rose from 94.54% to 98.42% in English, from
   99.82% to 99.90% in Korean and from 90.42% to 90.96% in Vietnamese. On lines
-  of one sentence it is 98.52% (98.59%), 99.90% (99.91%) and 90.93% (91.07%),
-  and word and tagged word F1 of the POS models are 98.57% and 90.78% (98.59%
-  and 90.82%), 99.88% and 94.06% (99.88% and 94.00%), and 91.14% and 80.43%
+  of one sentence it is 98.52% (98.59%), 99.91% (99.91%) and 90.93% (91.07%),
+  and word and tagged word F1 of the POS models are 98.58% and 90.78% (98.59%
+  and 90.82%), 99.89% and 94.07% (99.88% and 94.00%), and 91.14% and 80.43%
   (91.08% and 80.41%). Common titles (`Mrs.`, `Prof.`) stay whole, but another
   abbreviation that the training corpus has rarely or never before a
   capitalized word (`Bros.` in English, initials in Vietnamese) can lose its
@@ -500,7 +504,9 @@
   `_pos` or `_pos_spaced` in their names are gone: the tagged words are now in
   the file without it. So are `korean_gsd_test_pos.txt` and
   `english_ewt_test_pos.txt`, which had no spaces and served only to measure
-  the models from before #198.
+  the models from before #198. `japanese_gsd_test.tsv` has the spaces of its
+  text as words of their own, as the files of the languages with spaces have
+  (#591).
 
 - The page of each language has the commands that make its two bundled models,
   from the download of the data to the segmentation of a text, to copy and run
@@ -736,6 +742,45 @@
 
 ### Fixed
 
+- A word of another script is one word in every language (#591). Before, most
+  bundled models cut it into its letters, and the POS models tagged each of
+  them as a symbol or a mark: `Сергей` in a Czech sentence was six words. The
+  letters of another script had the character type `"O"`, as `€` and emoji
+  have, and the models learned to cut around those. Now they have the types
+  of Latin letters: `"U"` for a capital and for a letter of a script without
+  capitals, `"A"` for the others, and `"A"` for all of them in the languages
+  without `"U"`. Of names and other words in 13 scripts, between 98.1% and
+  100% stay whole with each bundled model. The type codes and the format of
+  the models are the same, so models of earlier versions and your own can be
+  used without training them again; they also cut text with words of other
+  scripts in another way than before.
+- An emoji that is several characters (`👍🏽`, `❤️`, `1️⃣`, `🇯🇵`, `👩‍💻`) is not cut in
+  two, in any language and with any model (#591), and neither are two letters
+  with a zero-width joiner between them, unless a word of a user dictionary
+  ends there. Whether two emoji in a row are one word is still up to the
+  model.
+- The Japanese models keep the last word of a sentence without a full stop
+  whole more often (#591): `japanese_pos.model` cut the `です` of `これは辞書です` into `で`
+  and `す`, since nearly every sentence of the training corpus ends with a mark. They also keep words
+  in Latin letters such as `Shakespeare` whole, which `japanese.model` cut into `Shakes`
+  and `peare`: the corpus had lost the spaces between two such words, and now
+  has them.
+- For these three changes, 38 of the bundled models are trained again with the same
+  settings, those of the 19 languages other than Afrikaans, Czech, Dutch, English,
+  Italian, Marathi, Persian, Turkish and Vietnamese, whose models are the same as before.
+  The word F1 on the test splits changed by 0.1 points or less for most of them. It is
+  lower for `thai.model`, 88.63% (89.00%), which is within the range of models
+  that differ only in the order of the training sentences, and for `chinese.model`, 90.58%
+  (90.73%). Word and tagged word F1 of the POS models of 0.20.0 are now, with the
+  values before in parentheses:
+
+  | Model | Word F1 | Tagged Word F1 |
+  |-------|---------|----------------|
+  | `japanese_pos.model` | 97.19% (97.12%) | 93.16% (93.20%) |
+  | `chinese_pos.model` | 90.77% (90.70%) | 82.15% (81.99%) |
+  | `thai_pos.model` | 89.12% (89.09%) | 78.06% (77.79%) |
+  | `classical_chinese_pos.model` | 98.03% (98.04%) | 87.72% (87.83%) |
+
 - Training reads its corpus in the form in which the segmenter reads a
   sentence (#548): in Unicode NFC, and with the letters and marks that it
   replaces in Persian, Hebrew, Turkish, Romanian and Vietnamese. Before, it
@@ -748,9 +793,9 @@
   `hebrew_pos.model`, `lao.model`, `lao_pos.model`, `romanian_pos.model`,
   `turkish.model`, `turkish_pos.model`, `vietnamese.model` and
   `vietnamese_pos.model` are trained again with the same settings. On the test
-  splits, the word F1 of `lao.model` is now 85.30% (85.36%) and that of
+  splits, the word F1 of `lao.model` is now 85.31% (85.36%) and that of
   `vietnamese.model` 91.05% (90.93%), and word and tagged word F1 of the POS
-  models 85.32% and 77.60% (85.12% and 77.52%) and 91.01% and 80.33% (91.14%
+  models 85.26% and 77.61% (85.12% and 77.52%) and 91.01% and 80.33% (91.14%
   and 80.43%).
 - The conversion of a treebank keeps the space of the text after a word with
   `CorrectSpaceAfter=No`, which says that the space is a mistake of the text

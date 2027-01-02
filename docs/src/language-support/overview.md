@@ -6,31 +6,31 @@ Litsea supports word segmentation and POS tagging for the languages below throug
 
 | Language | Enum Variant | CLI Values | Feature Templates | Word F1 (held-out) |
 |----------|-------------|------------|-------------------|--------------------|
-| Japanese | `Language::Japanese` | `japanese`, `ja` | 46 | 97.16% |
-| Chinese | `Language::Chinese` | `chinese`, `zh` | 42 | 90.73% (Traditional) / 90.62% (Simplified) |
-| Korean | `Language::Korean` | `korean`, `ko` | 38 | 99.90% |
+| Japanese | `Language::Japanese` | `japanese`, `ja` | 46 | 97.18% |
+| Chinese | `Language::Chinese` | `chinese`, `zh` | 42 | 90.58% (Traditional) / 90.63% (Simplified) |
+| Korean | `Language::Korean` | `korean`, `ko` | 38 | 99.91% |
 | English | `Language::English` | `english`, `en` | 42 | 98.52% |
-| Thai | `Language::Thai` | `thai`, `th` | 45 | 89.00% |
-| Classical Chinese | `Language::ClassicalChinese` | `classical_chinese`, `lzh` | 38 | 98.25% (95.16% on works held out of training) |
+| Thai | `Language::Thai` | `thai`, `th` | 45 | 88.63% |
+| Classical Chinese | `Language::ClassicalChinese` | `classical_chinese`, `lzh` | 38 | 98.32% (95.19% on works held out of training) |
 | Vietnamese | `Language::Vietnamese` | `vietnamese`, `vi` | 41 | 91.05% |
-| Cantonese | `Language::Cantonese` | `cantonese`, `yue` | 42 | 86.76% on documents held out of training (85.22% on a document held out of every choice) |
-| Lao | `Language::Lao` | `lao`, `lo` | 45 | 85.30% (HVULao_NLP) |
-| French | `Language::French` | `french`, `fr` | 42 | 99.78% (GSD); 99.61% (ParisStories), 99.59% (Rhapsodie) |
+| Cantonese | `Language::Cantonese` | `cantonese`, `yue` | 42 | 86.85% on documents held out of training (85.83% on a document held out of every choice) |
+| Lao | `Language::Lao` | `lao`, `lo` | 45 | 85.31% (HVULao_NLP) |
+| French | `Language::French` | `french`, `fr` | 42 | 99.79% (GSD); 99.62% (ParisStories), 99.62% (Rhapsodie) |
 | Classical Tibetan | `Language::ClassicalTibetan` | `classical_tibetan`, `xct` | 49 | 91.47% on parts of the texts held out of training |
-| Spanish | `Language::Spanish` | `spanish`, `es` | 42 | 99.80% (GSD); 99.94% (AnCora) |
-| Portuguese | `Language::Portuguese` | `portuguese`, `pt` | 42 | 99.80% (Alienista); 99.94% (Porttinari) |
-| Russian | `Language::Russian` | `russian`, `ru` | 42 | 99.28% (GSD); 99.23% (Taiga) |
-| German | `Language::German` | `german`, `de` | 42 | 99.84% (PUD, Wikipedia); 99.89% (GSD) |
+| Spanish | `Language::Spanish` | `spanish`, `es` | 42 | 99.81% (GSD); 99.94% (AnCora) |
+| Portuguese | `Language::Portuguese` | `portuguese`, `pt` | 42 | 99.81% (Alienista); 99.93% (Porttinari) |
+| Russian | `Language::Russian` | `russian`, `ru` | 42 | 99.25% (GSD); 99.22% (Taiga) |
+| German | `Language::German` | `german`, `de` | 42 | 99.84% (PUD, Wikipedia); 99.90% (GSD) |
 | Persian | `Language::Persian` | `persian`, `fa` | 43 | 99.76% |
-| Indonesian | `Language::Indonesian` | `indonesian`, `id` | 43 | 99.57% (PUD, Wikipedia); 99.55% (GSD), 99.38% (CSUI) |
-| Hebrew | `Language::Hebrew` | `hebrew`, `he` | 45 | 96.53% (IAHLTwiki); 96.85% (IAHLTknesset) |
+| Indonesian | `Language::Indonesian` | `indonesian`, `id` | 43 | 99.61% (PUD, Wikipedia); 99.53% (GSD), 99.38% (CSUI) |
+| Hebrew | `Language::Hebrew` | `hebrew`, `he` | 45 | 96.47% (IAHLTwiki); 96.83% (IAHLTknesset) |
 | Turkish | `Language::Turkish` | `turkish`, `tr` | 44 | 99.43% (PUD, Wikipedia); 99.27% (BOUN) |
-| Romanian | `Language::Romanian` | `romanian`, `ro` | 42 | 99.67% (RRT); 99.94% (SiMoNERo) |
+| Romanian | `Language::Romanian` | `romanian`, `ro` | 42 | 99.72% (RRT); 99.93% (SiMoNERo) |
 | Dutch | `Language::Dutch` | `dutch`, `nl` | 42 | 99.95% (LassySmall); 99.92% (Alpino) |
 | Czech | `Language::Czech` | `czech`, `cs` | 38 | 99.83% (PUD, Wikipedia); 100.00% (CAC) |
 | Italian | `Language::Italian` | `italian`, `it` | 43 | 99.86% (PUD, Wikipedia); 99.48% (TWITTIRO) |
 | Hindi | `Language::Hindi` | `hindi`, `hi` | 38 | 100.00% (PUD, Wikipedia) |
-| Arabic | `Language::Arabic` | `arabic`, `ar` | 45 | 99.55% (PUD, Wikipedia) |
+| Arabic | `Language::Arabic` | `arabic`, `ar` | 45 | 99.47% (PUD, Wikipedia) |
 | Afrikaans | `Language::Afrikaans` | `afrikaans`, `af` | 42 | 99.92% (AfriBooms) |
 | Marathi | `Language::Marathi` | `marathi`, `mr` | 38 | 100.00% (UFAL) |
 | Polish | `Language::Polish` | `polish`, `pl` | 43 | 99.87% (PUD, Wikipedia); 99.90% (NKJP1M-SGJP) |
@@ -153,12 +153,12 @@ The languages also differ in the feature templates they use, in how they apply a
 
 | Language | `WC` | `TW` | `QW` | `SY` | `WD` | `KW` | User words at unit boundaries | Space-preserving corpus | Tag-free `<language>.model` |
 |---|---|---|---|---|---|---|---|---|---|
-| `japanese` | Yes | Yes | No | No | No | No | No | No | No |
+| `japanese` | Yes | Yes | No | No | No | No | No | Yes | No |
 | `chinese` | Yes | No | No | No | No | No | No | No | No |
 | `korean` | No | No | No | No | No | No | Yes | Yes | Yes |
 | `english` | No | Yes | No | No | No | No | Yes | Yes | Yes |
 | `thai` | No | Yes | Yes | No | No | No | No | Yes | No |
-| `classical_chinese` | No | No | No | No | No | No | No | No | Yes |
+| `classical_chinese` | No | No | No | No | No | No | No | Yes | Yes |
 | `vietnamese` | No | No | No | Yes | No | No | Yes | Yes | Yes |
 | `cantonese` | Yes | No | No | No | No | No | No | No | Yes |
 | `lao` | No | Yes | Yes | No | No | No | No | Yes | Yes |
@@ -184,7 +184,7 @@ The languages also differ in the feature templates they use, in how they apply a
 
 - **`WC`, `TW`, `QW`, `SY`, `WD`, `KW`**: the groups of feature templates that the language adds to the 38 base templates: 4, 4, 3, 3, 1 and 2 templates, and 7 for the `SY` of Classical Tibetan (see [Feature Extraction](../algorithm/feature-extraction.md))
 - **User words at unit boundaries**: a registered word applies only where it starts and ends at the edge of a run of letters, digits, combining marks and zero-width joiners and non-joiners (issue #357); in Hebrew, Turkish and Arabic, its words also help the model to cut the words written together with them (see [Hebrew](hebrew.md#user-dictionary), [Turkish](turkish.md#user-dictionary) and [Arabic](arabic.md#user-dictionary)). In the other languages it applies wherever its characters occur (see [User Dictionary](../litsea/segmenter.md#user-dictionary))
-- **Space-preserving corpus**: the text of the language has spaces, and the bundled models are trained on a corpus that keeps them as tokens, so the models emit a space as a token of its own. The text of the other languages has no spaces (see [Preparing a Corpus](../training-guide/preparing-corpus.md))
+- **Space-preserving corpus**: the bundled models are trained on a corpus that keeps the spaces of the text as tokens. In Japanese and Classical Chinese there are few: 220 in 115 of the 7,050 Japanese sentences, most of them between words in Latin letters (issue #591). The corpora of the other languages have no spaces (see [Preparing a Corpus](../training-guide/preparing-corpus.md))
 - **Tag-free `<language>.model`**: the bundled segmentation model is trained with `--tag-free`, without the 16 templates that read previous boundary decisions (see [Tag-Free (Pointwise) Models](../pre-trained-models.md#tag-free-pointwise-models)). The `<language>_pos.model` of every language has them
 
 ### Why Korean, English and Thai Have No WC Features
@@ -391,3 +391,29 @@ Marathi (issue #455) has the same types, since it is written in the same script;
 [Marathi](marathi.md#character-types).
 Arabic (issue #540) has those of Persian, the other language written in the Arabic script; see
 [Arabic](arabic.md#character-types).
+
+### Words of Other Scripts
+
+In every language, letters of another script that stand next to each other are one word
+(issue #591): `Сергей` in a Japanese sentence, `서울` in a Czech one. This holds for the
+languages written without spaces too, where two such words next to each other are one
+token. The models that tag the words give them a tag of a word, mostly `PROPN` or `NOUN`,
+and mostly `X` in Chinese and Cantonese.
+
+The letters have the character types of Latin letters (see [Letters of Other
+Scripts](../algorithm/character-type-classification.md#letters-of-other-scripts)), so what
+a model learns from the Latin letters in its training data, or from those of its own
+script, holds for them as well. That data has next to no letters of other scripts in Thai,
+Classical Chinese and Classical Tibetan, and `litsea corpus augment` adds 100 sentences
+with them. Each has a word of two to ten letters in no order in the place of a noun or a name.
+
+Put into the sentences of the gold data, words of 11 to 13 other scripts stay whole in at
+least 98.1% of the places with every bundled model. Before, 35 of the 56 models
+were below 95%, and 13 of them kept fewer than 1% whole.
+
+Two limits remain:
+
+- The Chinese and Cantonese models cut some words in Latin letters (`Micros` and `oft`).
+  Their corpora have lost the spaces between such words (see [Space-Preserving TSV
+  Corpus](../training-guide/preparing-corpus.md#space-preserving-tsv-corpus)).
+- The digits of other scripts (`१२`) have the type of symbols, and most models cut them apart.

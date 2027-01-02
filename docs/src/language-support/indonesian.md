@@ -135,15 +135,14 @@ if the corpus has one, 1,260 in all (see [Preparing a
 Corpus](../training-guide/preparing-corpus.md#abbreviations)). So are 600
 that end with a [short name](../training-guide/preparing-corpus.md#short-names-at-the-end-of-a-sentence).
 
-In articles of the Indonesian Wikipedia that were not used to choose the
-settings, up to 60 places of each of 40 abbreviations and of 661
-short words that end a sentence were looked at. The figures are means over the
+In articles of the Indonesian Wikipedia, up to 60 places of each of 43
+abbreviations and of 1,083 short words that end a sentence were looked at. The figures are means over the
 words:
 
 | Places | `indonesian.model` | `indonesian_pos.model` |
 |--------|-------------------:|-----------------------:|
-| The period belongs to an abbreviation: it is kept | 92.3% | 92.3% |
-| It ends a sentence inside the line: it is cut | 99.0% | 99.2% |
+| The period belongs to an abbreviation: it is kept | 91.1% | 92.6% |
+| It ends a sentence inside the line: it is cut | 99.4% | 99.7% |
 
 What the models do not do:
 
@@ -151,12 +150,11 @@ What the models do not do:
   `hlm.` (page) and foreign titles such as `Rev.` and `Sgt.` lose their period
   too.
 - `indonesian.model` can cut a slash on one side only: `km/jam` is `km/` and
-  `jam`, and `dan/atau` (and/or) `dan` and `/atau`. It does so in 323 of 2,073 places
-  of the Wikipedia; `indonesian_pos.model`, whose first stage sees its last
-  decisions, in none.
+  `jam`. It does so in 647 of 5,000 places of the Wikipedia;
+  `indonesian_pos.model`, whose first stage sees its last decisions, in one.
 - A range of months is often one word, such as `Januari-Maret` for both models:
-  the training data have 7. Of 62 in the Wikipedia, `indonesian.model` cuts 32 on
-  both sides and `indonesian_pos.model` 33.
+  the training data have 7. Of 172 in the Wikipedia, `indonesian.model` cuts 67 on
+  both sides and `indonesian_pos.model` 98.
 
 ## Percent Signs
 
@@ -167,7 +165,7 @@ without the space (`--typeset`). That changes 79 sentences.
 
 Without it, POS models cut the decimal itself in 0.6% of 3,513 places before a
 percent sign in the Wikipedia, and with it in 0.02% (means over twelve seeds, from
-0.0% to 1.4% and from 0.0% to 0.1%). The two bundled models cut none of 2,418 others.
+0.0% to 1.4% and from 0.0% to 0.1%). The two bundled models cut none of 704 others.
 
 ## Character Types
 
@@ -250,28 +248,28 @@ spaces and around each punctuation or symbol character, without a model.
 
 | Test split | Sentences | Rule | `indonesian.model` Word F1 | Joined | `indonesian_pos.model` Word F1 | Tagged Word F1 |
 |------------|----------:|-----:|---------------------------:|-------:|-------------------------------:|---------------:|
-| PUD, Wikipedia | 500 | 93.84% | 99.57% | 99.57% | 99.58% | 92.56% |
-| GSD, mended | 557 | 94.18% | 99.55% | 99.56% | 99.52% | 92.75% |
-| CSUI | 374 | 91.14% | 99.38% | 99.35% | 99.36% | 92.63% |
-| GSD, as in the treebank | 557 | 94.86% | 99.38% | | 99.34% | 92.48% |
+| PUD, Wikipedia | 500 | 93.84% | 99.61% | 99.61% | 99.60% | 92.47% |
+| GSD, mended | 557 | 94.18% | 99.53% | 99.55% | 99.58% | 92.86% |
+| CSUI | 374 | 91.14% | 99.38% | 99.35% | 99.34% | 92.59% |
+| GSD, as in the treebank | 557 | 94.86% | 99.33% | | 99.38% | 92.58% |
 
 "No space" for them, the boundaries between two letters or digits:
 
 | Test split | Places | `indonesian.model` F1 | `indonesian_pos.model` F1 |
 |------------|-------:|----------------------:|--------------------------:|
-| PUD, Wikipedia | 210 | 94.8% | 94.6% |
-| GSD, mended | 214 | 95.8% | 94.9% |
-| CSUI | 255 | 94.4% | 94.5% |
+| PUD, Wikipedia | 210 | 95.1% | 94.9% |
+| GSD, mended | 214 | 95.4% | 95.4% |
+| CSUI | 255 | 94.2% | 94.7% |
 
 And the attached words in the last four chapters of the novel, which were not used
 to choose the settings:
 
 | Attached word | Places | `indonesian.model` | `indonesian_pos.model` |
 |---------------|-------:|-------------------:|-----------------------:|
-| `nya` | 831 | 94.6% | 95.2% |
-| `lah`, `kah` | 467 | 81.4% | 81.8% |
-| `ku`, `mu` after a word | 123 | 93.5% | 93.5% |
-| `ku`, `kau` before a verb | 48 | 35.4% | 35.4% |
+| `nya` | 831 | 95.4% | 94.5% |
+| `lah`, `kah` | 467 | 81.4% | 81.6% |
+| `ku`, `mu` after a word | 123 | 94.3% | 93.5% |
+| `ku`, `kau` before a verb | 48 | 43.8% | 31.3% |
 
 The Wikipedia sentences of PUD are in `resources/eval/`
 (`indonesian_pud_wiki_test.tsv`). These commands rebuild the test split of GSD and
@@ -304,22 +302,22 @@ litsea evaluate models/indonesian_pos.model /tmp/id_csui_test.tsv
   TSV corpus)
 - **Training options**: `--tag-free`, the base templates, `TW` and `WD1`, 20
   epochs of Averaged Perceptron training, collapsed to one weight per feature, not
-  pruned (10,009 features) -- see [Build
+  pruned (9,799 features) -- see [Build
   the Models](#build-the-models)
-- **Word F1 (held-out)**: 99.57% on the Wikipedia sentences of PUD
-  (precision 99.65%, recall 99.49%), 99.55% on GSD, 99.38% on CSUI
-- **Boundary F1 (held-out)**: 99.84% on the Wikipedia sentences of PUD,
-  99.83% on GSD, 99.77% on CSUI
-- **File size**: ~279 KB
+- **Word F1 (held-out)**: 99.61% on the Wikipedia sentences of PUD
+  (precision 99.69%, recall 99.53%), 99.53% on GSD, 99.38% on CSUI
+- **Boundary F1 (held-out)**: 99.85% on the Wikipedia sentences of PUD,
+  99.82% on GSD, 99.77% on CSUI
+- **File size**: ~274 KB
 
 ### indonesian_pos.model
 
 - **Algorithm**: two-stage segmentation + POS tagging
 - **Stage-2 feature set**: `full`, stage 1 with `TW` and `WD1`, 20 epochs
-- **Word F1 (held-out)**: 99.58% on the Wikipedia sentences of PUD,
-  99.52% on GSD, 99.36% on CSUI
-- **Tagged Word F1 (held-out)**: 92.56% on the Wikipedia sentences of PUD,
-  92.75% on GSD, 92.63% on CSUI
+- **Word F1 (held-out)**: 99.60% on the Wikipedia sentences of PUD,
+  99.58% on GSD, 99.34% on CSUI
+- **Tagged Word F1 (held-out)**: 92.47% on the Wikipedia sentences of PUD,
+  92.86% on GSD, 92.59% on CSUI
 - **File size**: ~2.7 MB
 - **Details**: see [Pre-trained Models](../pre-trained-models.md#indonesian_posmodel)
 

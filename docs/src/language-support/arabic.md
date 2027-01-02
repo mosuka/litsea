@@ -135,6 +135,9 @@ are found with patterns in the text itself, and were not checked by hand:
 | Three periods (`...`) | 136 | 84.8% | 99.3% | 98.5% |
 | Period between two sentences | 327 | 99.3% | 99.7% | 99.7% |
 
+These are shares for the models before issue #591. In 30,000 lines of the Arabic Wikipedia, the present ones
+cut 0.11% (`arabic.model`) and 0.09% (`arabic_pos.model`) of the words in another way.
+
 ## Spellings
 
 Many people write `ا` for `أ`, `إ` and `آ`, `ى` for a final `ي` or the other way round, or `ه` for a final
@@ -159,7 +162,9 @@ without this step cuts 126.
 ## Errors That Are Left
 
 On the held-out news, the POS models of the three folds have 440 errors in 5,876 words: 64 words are cut
-in another way, and 376 have another tag.
+in another way, and 376 have another tag. The counts of this section, and
+those of [Spellings](#spellings) and [User Dictionary](#user-dictionary), are for the models before
+issue #591.
 
 - **`NOUN` or `PROPN`** is 29% of the wrong tags. Arabic has no capital letters, and a name is often an
   ordinary word.
@@ -248,7 +253,7 @@ but not inside a number. "Joined" is the Word F1 of `arabic.model` with up to fi
 
 | Test data | Sentences | Rule | `arabic.model` Word F1 | Joined | `arabic_pos.model` Word F1 | Tagged Word F1 |
 |-----------|----------:|-----:|----------------------:|-------:|--------------------------:|---------------:|
-| PUD (Wikipedia) | 500 | 81.67% | 99.55% | 99.58% | 99.50% | 93.16% |
+| PUD (Wikipedia) | 500 | 81.67% | 99.47% | 99.48% | 99.45% | 93.09% |
 
 The file is `resources/eval/arabic_pud_wiki_test.tsv`. None of its sentences is in the training
 data, nor any eight words in a row of them.
@@ -258,18 +263,18 @@ data, nor any eight words in a row of them.
 - **Training corpus**: the news of UD Arabic-PUD, ten times, 11,000 lines of the Arabic Wikipedia
   and 5,000 of Tatoeba, some of them joined (17,993 lines, space-preserving TSV corpus)
 - **Training options**: `--tag-free`, 10 epochs of Averaged Perceptron training, collapsed to one
-  weight per feature, not pruned (38,439 features) -- see [Build the
+  weight per feature, not pruned (38,271 features) -- see [Build the
   Models](#build-the-models)
-- **Word F1 (held-out)**: 99.55% (precision 99.58%, recall 99.52%)
-- **Boundary F1 (held-out)**: 99.84%
+- **Word F1 (held-out)**: 99.47% (precision 99.49%, recall 99.45%)
+- **Boundary F1 (held-out)**: 99.81%
 - **File size**: ~2.0 MB
 
 ### arabic_pos.model
 
 - **Algorithm**: two-stage segmentation + POS tagging
 - **Stage-2 feature set**: `full`, 10 epochs
-- **Word F1 (held-out)**: 99.50%
-- **Tagged Word F1 (held-out)**: 93.16%
+- **Word F1 (held-out)**: 99.45%
+- **Tagged Word F1 (held-out)**: 93.09%
 - **File size**: ~7.5 MB
 - **Details**: see [Pre-trained Models](../pre-trained-models.md#arabic_posmodel)
 

@@ -243,7 +243,7 @@ choice.
 
 Litsea supports two corpus protocols, and the right choice depends on whether the language is written with spaces:
 
-- **Space-separated** (`litsea corpus convert --format space`): words joined with a single space, one sentence per line. Used for languages written without spaces (such as Japanese and Chinese) or where spacing carries no boundary signal.
+- **Space-separated** (`litsea corpus convert --format space`): words joined with a single space, one sentence per line. Used for languages written without spaces (such as Chinese) or where spacing carries no boundary signal. Such text has a few spaces all the same, next to words in Latin letters, and a corpus that keeps them is the better choice if it has more than a few such words (see [Japanese](japanese.md#training-corpus)).
 - **Space-preserving TSV** (the default of `litsea corpus convert`, issue #152): tab-separated tokens where a token may itself be a literal space `" "`, so the original spacing survives into training as a first-class feature. Used for languages where the space itself is the strongest boundary signal (such as Korean and English), for languages whose text has spaces at some boundaries (such as Thai), and for languages whose words can contain spaces (such as Vietnamese).
 
 If your language is written with spaces between words (like English, unlike Korean's inter-eojeol convention but the same underlying reasoning), use the space-preserving protocol:
@@ -520,8 +520,10 @@ packed model's fixed-tag path — also skipping the classifier for ~43% of
 tokens, which is a throughput win.
 
 For a language written without spaces, such as Japanese or Chinese, use a
-corpus made with `--format space`: there is no spacing to preserve,
-and the space-separated format already matches the real input.
+corpus made with `--format space` if it has hardly any words in Latin
+letters: there is next to no spacing to preserve, and the space-separated
+format already matches the real input. Otherwise use the space-preserving
+format here too (see [Step 6](#step-6-choose-a-corpus-protocol)).
 
 ## Step 9: Add Held-out Evaluation Gold Files
 

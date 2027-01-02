@@ -14,7 +14,7 @@ distinct classes.
 | **P** | Punctuation | ASCII punctuation (minus apostrophe) + General Punctuation dashes/quotes/ellipsis (minus U+2019) + CJK/full-width | `.`, `-`, `"`, `@`, `。` |
 | **A** | Lowercase Latin | `[a-zａ-ｚ]` | a, z |
 | **N** | Digits | `[0-9０-９]` | 0, 5, ５ |
-| **O** | Other | Fallback | CJK ideographs, accented Latin outside ASCII |
+| **O** | Other | Fallback | Symbols, accented Latin outside ASCII |
 
 ### Uppercase as a Distinct Class
 
@@ -163,13 +163,13 @@ tokens excluded from scoring.
   classifier plus a word-level tagger with a candidate-tag lexicon)
 - **Stage-2 feature set**: `full` (chosen by a dev-split sweep over
   fast/balanced/full; full gave the best tagged-word accuracy), 50 epochs
-- **Word F1 (held-out)**: 98.57%
+- **Word F1 (held-out)**: 98.58%
 - **Tagged Word F1 (held-out)**: 90.78%
 - **File size**: ~3.4 MB
 - **Details**: see [Pre-trained Models](../pre-trained-models.md#english_posmodel)
 
 > **This model is trained on the same space-preserving corpus as
-> `english.model`** (issue #198), so its Word F1 (98.57%) matches
+> `english.model`** (issue #198), so its Word F1 (98.58%) matches
 > `english.model`'s 98.52% — the two-stage stage-1 classifier is as good
 > at finding English word boundaries as the dedicated segmentation model.
 >

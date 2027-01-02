@@ -4,11 +4,31 @@ Each language in Litsea defines a set of **character type patterns** that classi
 
 ## How It Works
 
-`Language::char_type(c: char) -> &'static str` classifies a character with a direct `match` expression on Unicode character ranges — no regex, no allocation. Match arms are tried top to bottom, so the **first matching arm** determines the type code. If no arm matches, the character is classified as `"O"` (Other).
+`Language::char_type(c: char) -> &'static str` classifies a character with a direct `match` expression on Unicode character ranges — no regex, no allocation. Match arms are tried top to bottom, so the **first matching arm** determines the type code. If no arm matches, a letter of another script gets the type of a Latin letter (see [Letters of Other Scripts](#letters-of-other-scripts)), and every other character is classified as `"O"` (Other).
 
-Each language has a classification function returning a numeric type id (`japanese_char_type_id` for Japanese, for example; a language can also use another's, as Classical Chinese does with `chinese_char_type_id`); `char_type` is a table lookup over the returned id, so string codes and numeric ids stay consistent by construction. The classes shared by all languages — `"P"` (punctuation), `"A"` (Latin), `"N"` (digits) — live in a common `punct_latin_digit()` helper that is checked after the language-specific classes. Each function is in the language's file under `litsea/src/language/`, and the shared helper in `char_class.rs` there. Logic beyond plain ranges is expressed with extra code inside an arm body (e.g., Korean's codepoint test for Hangul syllable structure).
+Each language has a classification function returning a numeric type id (`japanese_char_type_id` for Japanese, for example; a language can also use another's, as Classical Chinese does with `chinese_char_type_id`); `char_type` is a table lookup over the returned id, so string codes and numeric ids stay consistent by construction. The classes shared by all languages — `"P"` (punctuation), `"A"` (Latin), `"N"` (digits) — live in a common `punct_latin_digit()` helper that is checked after the language-specific classes, and `other_script_type_id()` is checked last. Each function is in the language's file under `litsea/src/language/`, and the shared helpers in `char_class.rs` there. Logic beyond plain ranges is expressed with extra code inside an arm body (e.g., Korean's codepoint test for Hangul syllable structure).
 
 At run time, characters of the Basic Multilingual Plane (U+0000–U+FFFF) are not classified through the `match` on every call: each language has a 64 KiB table of type ids for the BMP, built from its classification function on the language's first lookup, and characters above U+FFFF go through the function directly (issue #318). The table holds what the function returns, so the type ids are the same either way.
+
+## Letters of Other Scripts
+
+Every language has types for the letters of its own script and for those of ASCII. The letters of all other scripts have the types of Latin letters (issue #591):
+
+| Characters | Languages with `"U"` | Languages without | Examples |
+|------------|----------------------|-------------------|----------|
+| Small letters, and the marks U+0300--U+036F on Latin, Greek and Cyrillic letters | `"A"` | `"A"` | с, δ, U+0301 |
+| Capital letters | `"U"` | `"A"` | С, Δ |
+| Letters of a script without capitals, and the marks on them | `"U"` | `"A"` | 字, あ, 한, ש, ا, क |
+
+Japanese, Chinese, Korean, Thai, Classical Chinese, Cantonese, Lao and Classical Tibetan have no `"U"`. The tables below leave these letters out.
+
+These stay `"O"`:
+
+- letters that are used as symbols: `℃`, `Ⓐ`, `𝐀`
+- the digits and numerals of other scripts: `१`, `Ⅷ`
+- the characters of the language's own script that its classification does not list: rare kanji in Japanese, the points of Hebrew, the letters with diacritics in English and Vietnamese
+
+Before, all of them were `"O"`, as `€` and `😀` are. In the training data, a character of that type is nearly always a symbol, which is a word of its own. So the models cut a word of another script into its letters: `Сергей` in a Czech sentence was six words. With the types of Latin letters, it has the shape of a name.
 
 ## Japanese Character Types
 
@@ -83,7 +103,7 @@ This distinction is important because the presence of a final consonant (받침)
 | **P** | Punctuation | ASCII (minus apostrophe) + U+2010-U+2027 (minus U+2019) + CJK/full-width | `.`, `-`, `@`, `。` |
 | **A** | Lowercase Latin | `[a-zａ-ｚ]` | a, z |
 | **N** | Digits | `[0-9０-９]` | 0, ５ |
-| **O** | Other | Fallback | 字, é |
+| **O** | Other | Fallback | €, é |
 
 Unlike Japanese, Chinese and Korean, English classifies ASCII punctuation
 (minus the apostrophe) as `"P"` rather than leaving it as `"O"` — a
@@ -108,7 +128,7 @@ eighth type.
 | **P** | Punctuation | U+0E2F, U+0E3F, U+0E46, U+0E4F, U+0E5A, U+0E5B + ASCII + U+2010-U+2027 + CJK/full-width | ฯ, ๆ, ฿, `.`, `@` |
 | **A** | ASCII/Latin | `[a-zA-Zａ-ｚＡ-Ｚ]` | A, z |
 | **N** | Digits | U+0E50-U+0E59, `[0-9０-９]` | ๕, 5 |
-| **O** | Other | Fallback | 字, é |
+| **O** | Other | Fallback | €, 😀 |
 
 The four Thai classes follow where a character can sit in a word: in the
 UD Thai-TUD train split a leading vowel never ends a word, and a following
@@ -176,10 +196,10 @@ the class of its Thai counterpart:
 | **P** | Punctuation | U+0EAF, U+0EC6 + ASCII + U+2010-U+2027 + CJK/full-width | ຯ, ໆ, `.`, `@` |
 | **A** | ASCII/Latin | `[a-zA-Zａ-ｚＡ-Ｚ]` | A, z |
 | **N** | Digits | U+0ED0-U+0ED9, `[0-9０-９]` | ໕, 5 |
-| **O** | Other | Fallback, including the unassigned code points of the Lao block | ก, 字 |
+| **O** | Other | Fallback, including the unassigned code points of the Lao block | €, 😀 |
 
 The Lao classes and Thai's classification, under which every Lao letter
-is `"O"`, were level for the unpruned model on the HVULao_NLP dev split,
+was `"O"` then, were level for the unpruned model on the HVULao_NLP dev split,
 but at 50,000 features the Lao classes were 0.47 points of Word F1
 higher (standard error 0.18, issue #388); see
 [Lao](../language-support/lao.md#character-types).
@@ -231,8 +251,8 @@ blocks before falling back to French's function:
 |------|------------|----------|
 | **A** / **U** | Cyrillic letters, U+0400-U+0481 and U+048A-U+052F, upper case (`char::is_uppercase`) as `"U"` | ж, ё, і, Щ, Ё |
 
-The signs between the two ranges, `№` and the combining stress mark U+0301
-are `"O"`. With English's function every Cyrillic letter is `"O"`: the Word
+`№` is `"O"`, and the combining stress mark U+0301 `"A"`, as in every language. With English's
+function, every Cyrillic letter was `"O"` then: the Word
 F1 was 0.50 points lower on social media (standard error 0.27) and 0.10 on
 reviews (0.05), and level on other text, and fewer initials before a name stayed whole (issue #467). See
 [Russian](../language-support/russian.md#character-types).
@@ -267,8 +287,8 @@ before falling back to French's function:
 
 The script has no upper case, so only Latin letters are `"U"`. The vowel points and
 the accents are `"O"`. A type of their own for the final forms of letters or for the
-letters of the prefixes, and English's function, with which every Hebrew letter is
-`"O"`, changed the dev scores by less than two standard errors (issue #442). See
+letters of the prefixes, and English's function, with which every Hebrew letter was
+`"O"` then, changed the dev scores by less than two standard errors (issue #442). See
 [Hebrew](../language-support/hebrew.md#character-types).
 
 ## Czech Character Types
@@ -342,7 +362,7 @@ Classical Tibetan (`classical_tibetan_char_type_id`) has seven types:
 | **P** | Punctuation | Head marks, shads and brackets of the Tibetan block, ASCII punctuation, General Punctuation U+2010--U+2027, CJK/full-width | `།`, `༄`, `.` |
 | **A** | ASCII/Latin | `[a-zA-Zａ-ｚＡ-Ｚ]` | A, z |
 | **N** | Digits | U+0F20--U+0F33, `[0-9０-９]` | ༣, 5 |
-| **O** | Other | Fallback, including the other signs of the Tibetan block | astrological signs, 字 |
+| **O** | Other | Fallback, including the other signs of the Tibetan block | astrological signs, € |
 
 Finer classes for the letters made no difference (within 0.05 points of
 Word F1 on texts held out of training, issue #416): the syllable features

@@ -1,6 +1,6 @@
 //! English.
 
-use super::char_class::{OTHER_TYPE_ID, punct_latin_digit};
+use super::char_class::{OTHER_TYPE_ID, other_script_type_id, punct_latin_digit};
 use super::spec::LanguageSpec;
 use crate::packed_model::TemplateSet;
 
@@ -59,10 +59,13 @@ pub(super) const TYPE_CODES: &[&str] = &["O", "P", "A", "N", "U", "W", "Q"];
 ///   [`punct_latin_digit`]
 /// - "A" (2): Lowercase Latin (uppercase is intercepted by "U" above);
 ///   "N" (3): digits — both via [`punct_latin_digit`]
-/// - "O" (0): Other (fallback)
+/// - Letters of other scripts are "A" or, if they are capitals or have no
+///   case, "U": see [`other_script_type_id`]
+/// - "O" (0): Other (fallback), including the other Latin letters (`é`)
 pub(super) fn english_char_type_id(c: char) -> u8 {
+    const UPPER: u8 = 4;
     match c {
-        'A'..='Z' | 'Ａ'..='Ｚ' => 4, // "U"
+        'A'..='Z' | 'Ａ'..='Ｚ' => UPPER,
         ' ' | '\t' | '\u{00A0}' => 5, // "W"
         '\'' | '\u{2019}' => 6,       // "Q"
         // ASCII punctuation minus the apostrophe (U+0027), plus General
@@ -74,7 +77,14 @@ pub(super) fn english_char_type_id(c: char) -> u8 {
         | '{'..='~'
         | '\u{2010}'..='\u{2018}'
         | '\u{201A}'..='\u{2027}' => 1, // "P"
-        _ => punct_latin_digit(c).unwrap_or(OTHER_TYPE_ID),
+        // The Latin letters outside ASCII, phonetic and modifier letters too
+        '\u{0080}'..='\u{02FF}'
+        | '\u{1D00}'..='\u{1DBF}'
+        | '\u{1E00}'..='\u{1EFF}'
+        | '\u{2C60}'..='\u{2C7F}'
+        | '\u{A720}'..='\u{A7FF}'
+        | '\u{AB30}'..='\u{AB6F}' => OTHER_TYPE_ID,
+        _ => punct_latin_digit(c).unwrap_or_else(|| other_script_type_id(c, UPPER)),
     }
 }
 
@@ -116,8 +126,21 @@ mod tests {
         assert_eq!(lang.char_type('。'), "P"); // CJK punctuation via shared fallback
         assert_eq!(lang.char_type('5'), "N"); // Digit
         assert_eq!(lang.char_type('５'), "N"); // Full-width digit
-        assert_eq!(lang.char_type('字'), "O"); // CJK ideograph is Other in English
         assert_eq!(lang.char_type('é'), "O"); // Accented Latin outside ASCII
+        // The other Latin letters, at the edges of their blocks
+        for c in "ªÀÿɐʰ\u{02FF}ᴀᶿḀỿⱠⱿꜦꟿꬰꭩ".chars() {
+            assert_eq!(lang.char_type(c), "O", "{c:?}");
+        }
+        // Letters of other scripts, by case, and symbols
+        for c in "ергήտ\u{0301}".chars() {
+            assert_eq!(lang.char_type(c), "A", "{c:?}");
+        }
+        for c in "СΔՏ字あ々한שاक\u{093F}".chars() {
+            assert_eq!(lang.char_type(c), "U", "{c:?}");
+        }
+        for c in "€→😂१".chars() {
+            assert_eq!(lang.char_type(c), "O", "{c:?}");
+        }
         assert_eq!(lang.char_type('\n'), "O"); // Newline is not horizontal whitespace
     }
 }

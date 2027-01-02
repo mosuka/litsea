@@ -78,9 +78,9 @@ scoring (see [Evaluation](../litsea/evaluation.md)).
   Corpus](../training-guide/preparing-corpus.md#several-sentences-per-line))
 - **Training options**: `--tag-free`, 30 epochs of Averaged
   Perceptron training, collapsed to one weight per feature, not pruned
-  (3,133 features) -- see [Build
+  (3,128 features) -- see [Build
   the Models](#build-the-models) for the full recipe
-- **Word F1 (held-out)**: 99.90%
+- **Word F1 (held-out)**: 99.91%
 - **Boundary F1 (held-out)**: 99.96%
 
 The model is trained without the 16 tag-dependent feature templates
@@ -100,11 +100,11 @@ excluded from scoring.
   fast/balanced/full on the space-preserving corpus in issue #198,
   replacing `balanced`), 20 epochs (from the same issue's dev-split epoch
   sweep, replacing 50)
-- **Word F1 (held-out)**: 99.88%
-- **Tagged Word F1 (held-out)**: 94.06%
+- **Word F1 (held-out)**: 99.89%
+- **Tagged Word F1 (held-out)**: 94.07%
 - **Note**: this model is trained on the **same space-preserving corpus**
   as `korean.model` (issue #198), so its Word F1 sits 0.02pt from
-  `korean.model`'s 99.90%. Until #198 the two-stage pipeline trained on
+  `korean.model`'s 99.91%. Until #198 the two-stage pipeline trained on
   the unspaced `word/POS` corpus and scored 94.01% on real spaced input;
   switching protocols gained +5.9pt Word F1 and +10.8pt tagged-word F1.
   Spaces are re-emitted as their own tokens tagged `X`, deterministically,

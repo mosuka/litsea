@@ -53,6 +53,7 @@ from wikipedia import (
     MARKUP,
     TAGS,
     Choice,
+    combining_marks,
     headings_of,
     mark_tag,
     pages,
@@ -74,6 +75,7 @@ from wikipedia import (
 # digits of the script.
 LETTER = "\u0900-\u0963\u0971-\u097f\u200c\u200d"
 DIGIT = "0-9\u0966-\u096f"
+MARK = combining_marks()
 CONSONANT = "[\u0915-\u0939\u0958-\u095f]\u093c?"
 # A letter with the consonants before it and the vowel sign after it: वि, प्र, न्या.
 # One with a period is a part of a name or of an abbreviation (पु. ल. देशपांडे).
@@ -133,8 +135,8 @@ TOKEN = re.compile(
     | (?<![{LETTER}])(?:(?:{VISARGA_INSIDE}):[{LETTER}]+|(?:{VISARGA_AT_END}):(?=[\s,]))
     # A word, also with a number: टी२०
     | [{LETTER}]+(?:[{DIGIT}]+[{LETTER}]*)*
-    # Another script, also with an ending: don't, AT&T, H1N1, ICARच्या
-    | (?:(?![{LETTER}])[^\W\d_])+(?:['’&.]?(?:(?![{LETTER}])[^\W_])+)*[{LETTER}]*
+    # Another script, also with an ending: don't, AT&T, H1N1, ICARच्या, মুক
+    | (?:(?![{LETTER}])[^\W\d_])+(?:['’&.]?(?:(?![{LETTER}])(?:[^\W_]|[{MARK}]))+)*[{LETTER}]*
     | \.{{2,}} | -{{2,}} | –{{2,}} | —{{2,}}
     | (?P<mark>.)
     """,

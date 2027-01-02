@@ -138,6 +138,26 @@ Training brings the sentences of its corpus to the same form (issue #548), so
 a corpus can be written in any of them: see [Corpus
 Format](../training-guide/preparing-corpus.md#corpus-format).
 
+### Emoji
+
+An emoji can be several characters: with a skin tone (`👍🏽`), a variation
+selector (`❤️`), a keycap (`1️⃣`) or a tag, as the two letters of a flag (`🇯🇵`),
+or with zero-width joiners between its parts (`👩‍💻`). In every language, no
+boundary is placed inside one (issue #591), since the training data has hardly
+any. The same holds next to a zero-width joiner between two letters. The model
+decides all other gaps, such as the one between two emoji in a row, as if there
+were no such rule.
+
+```rust
+// japanese.model
+segmenter.segment("旅行に行きたい👍🏽👩\u{200D}💻🇯🇵");
+// ["旅行", "に", "行き", "たい", "👍🏽", "👩\u{200D}💻", "🇯🇵"]
+```
+
+An occurrence of a word of the [user dictionary](#user-dictionary) comes
+first: with `👍` and the letter before it registered, the skin tone is a token
+of its own.
+
 ### `char_type`
 
 ```rust

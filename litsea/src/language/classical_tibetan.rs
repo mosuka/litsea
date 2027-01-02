@@ -1,6 +1,9 @@
 //! Classical Tibetan.
 
-use super::char_class::{DIGIT_TYPE_ID, OTHER_TYPE_ID, PUNCT_TYPE_ID, punct_latin_digit};
+use super::char_class::{
+    DIGIT_TYPE_ID, LATIN_TYPE_ID, OTHER_TYPE_ID, PUNCT_TYPE_ID, other_script_type_id,
+    punct_latin_digit,
+};
 use super::spec::LanguageSpec;
 use crate::packed_model::TemplateSet;
 
@@ -58,7 +61,8 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
 ///   Punctuation (U+2010..=U+2027), and the shared punctuation of
 ///   [`punct_latin_digit`]
 /// - "N" (3): Tibetan digits (U+0F20..=U+0F33) and the shared digits
-/// - "A" (2): Latin, via [`punct_latin_digit`]
+/// - "A" (2): Latin, via [`punct_latin_digit`], and the letters of other
+///   scripts, via [`other_script_type_id`]
 /// - "O" (0): Other (fallback), including the astrological and cantillation
 ///   signs
 fn classical_tibetan_char_type_id(c: char) -> u8 {
@@ -84,7 +88,9 @@ fn classical_tibetan_char_type_id(c: char) -> u8 {
         | '['..='`'
         | '{'..='~'
         | '\u{2010}'..='\u{2027}' => PUNCT_TYPE_ID, // "P"
-        _ => punct_latin_digit(c).unwrap_or(OTHER_TYPE_ID),
+        // The astrological and cantillation signs, some of which are marks
+        '\u{0F00}'..='\u{0FFF}' => OTHER_TYPE_ID,
+        _ => punct_latin_digit(c).unwrap_or_else(|| other_script_type_id(c, LATIN_TYPE_ID)),
     }
 }
 
@@ -112,11 +118,12 @@ mod tests {
             // Head marks, shads, brackets, the paluta, and other punctuation.
             ("P", "\u{0F01}\u{0F04}\u{0F0A}\u{0F0D}\u{0F11}\u{0F14}\u{0F3A}\u{0F3D}\u{0F85}"),
             ("P", "\u{0FD0}\u{0FD4}\u{0FD9}\u{0FDA}.@\u{2010}\u{2027}\u{3002}"),
-            ("A", "Az"),
-            // Astrological signs, unassigned code points, another script and
-            // a newline.
-            ("O", "\u{0F15}\u{0F1F}\u{0F34}\u{0F3E}\u{0FBE}\u{0FBD}\u{0FCF}\u{0FD5}\u{0FDB}"),
-            ("O", "\u{0E01}\u{5B57}\n"),
+            ("A", "Az\u{0E01}\u{5B57}"), // Latin and other scripts
+            // Astrological signs, unassigned code points and a newline.
+            (
+                "O",
+                "\u{0F15}\u{0F1F}\u{0F34}\u{0F3E}\u{0FBE}\u{0FBD}\u{0FCF}\u{0FD5}\u{0FDB}\n",
+            ),
         ];
         let wrong: Vec<_> = cases
             .iter()

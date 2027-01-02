@@ -10,9 +10,9 @@ sessions of the Legislative Council of Hong Kong, 1,004 sentences and
 13,918 words, released as a test split only. 70.89% of its words are one
 character, and its most frequent words are Cantonese ones that written
 Mandarin does not use (係, 嘅, 唔, 咗, 喺). The Chinese models do not fit
-this text: on the whole treebank, `chinese.model` scores 68.07% Word F1
-and `chinese_pos.model` 68.10% Word F1 and 50.01% Tagged Word F1. Cantonese
-models trained the way the bundled ones are score 85.22% Word F1 and 73.25%
+this text: on the whole treebank, `chinese.model` scores 67.75% Word F1
+and `chinese_pos.model` 68.08% Word F1 and 50.07% Tagged Word F1. Cantonese
+models trained the way the bundled ones are score 85.83% Word F1 and 73.73%
 Tagged Word F1 on a document left out of their training (see
 [How the Settings Were Chosen](#how-the-settings-were-chosen)).
 
@@ -50,7 +50,7 @@ bundled models (see [Training Data](#training-data)). Both lists together
 were within one standard error of Cantonese's list alone, so the smaller
 list is kept.
 
-As in every language, a character above U+FFFF is `O`. The treebank has
+As in Chinese, an ideograph above U+FFFF is `O`. The treebank has
 5 words with such a character (𠿪, 𡃁 and 𢰸).
 
 ## Feature Templates
@@ -109,12 +109,12 @@ once:
 
 | Model | D2 | D3 | D4 | Pooled | D1 |
 |-------|---:|---:|---:|-------:|---:|
-| `chinese.model` | 65.89% | 64.45% | 71.44% | 69.70% | 61.76% |
+| `chinese.model` | 65.84% | 62.26% | 71.45% | 69.55% | 60.73% |
 | Every character a word | | | | | 72.79% |
-| Cantonese segmentation | 86.15% | 83.99% | 87.24% | 86.76% | 85.22% |
-| Cantonese POS, Word F1 | 86.06% | 85.22% | 87.66% | 87.12% | 85.11% |
-| Cantonese POS, Tagged Word F1 | 73.50% | 75.86% | 74.56% | 74.40% | 73.25% |
-| `chinese_pos.model`, Tagged Word F1 | | | | 51.23% | 45.26% |
+| Cantonese segmentation | 85.88% | 85.22% | 87.33% | 86.85% | 85.83% |
+| Cantonese POS, Word F1 | 85.79% | 85.22% | 87.61% | 87.03% | 85.37% |
+| Cantonese POS, Tagged Word F1 | 73.33% | 75.46% | 74.79% | 74.50% | 73.73% |
+| `chinese_pos.model`, Tagged Word F1 | | | | 51.37% | 45.00% |
 
 The columns D2 to D4 come from models trained without the document; D1
 from models trained on D2, D3 and D4. Expect a figure in this range on
@@ -141,8 +141,8 @@ beyond the standard error; five times is the best of the three.
 With GSD in their training data, the Cantonese models also segment written
 Mandarin in Traditional characters nearly as well as the Chinese models.
 On the UD Chinese-GSD test split, held out for both, `cantonese.model`
-scores 89.93% Word F1 (`chinese.model` 90.73%) and `cantonese_pos.model`
-90.43% Word F1 and 82.05% Tagged Word F1.
+scores 89.76% Word F1 (`chinese.model` 90.58%) and `cantonese_pos.model`
+90.38% Word F1 and 82.11% Tagged Word F1.
 
 ## Pre-trained Models
 
@@ -150,7 +150,7 @@ Both models are trained on UD Cantonese-HK r2.19, five times, followed by
 the train split of UD Chinese-GSD r2.19. The whole treebank is in
 `resources/eval/` as `cantonese_hk_test.txt`, but the bundled models are
 trained on it:
-their scores there (99.90% Word F1, 99.49% Tagged Word F1) are not an
+their scores there (99.90% Word F1, 99.43% Tagged Word F1) are not an
 estimate for other text. The held-out figures above are.
 
 ### cantonese.model
@@ -159,17 +159,17 @@ estimate for other text. The held-out figures above are.
   train split
 - **Training options**: tag-free, the base templates and `WC`, 30 epochs
   of Averaged Perceptron training, collapsed to one weight per feature,
-  not pruned (125,367 features) -- see
+  not pruned (125,426 features) -- see
   [Build the Models](#build-the-models)
-- **Word F1 (held-out)**: 86.76% pooled over D2 to D4, 85.22% on D1
+- **Word F1 (held-out)**: 86.85% pooled over D2 to D4, 85.83% on D1
 - **File size**: ~3.7 MB
 
 ### cantonese_pos.model
 
 - **Algorithm**: two-stage segmentation + POS tagging
 - **Stage-2 feature set**: `full`, 100 epochs
-- **Word F1 / Tagged Word F1 (held-out)**: 87.12% / 74.40% pooled over D2
-  to D4, 85.11% / 73.25% on D1
+- **Word F1 / Tagged Word F1 (held-out)**: 87.03% / 74.50% pooled over D2
+  to D4, 85.37% / 73.73% on D1
 - **File size**: ~15.6 MB
 - **Details**: see [Pre-trained Models](../pre-trained-models.md#cantonese_posmodel)
 

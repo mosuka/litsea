@@ -39,8 +39,8 @@ These characters appear overwhelmingly in grammatical roles and signal word boun
   collapsed to one weight per feature, pruned to the top 60,000
   features by `|weight|` and trained again with them -- see [Build
   the Models](#build-the-models) for the full recipe
-- **Word F1 (held-out)**: 90.73% (GSD, Traditional) / 90.62% (GSDSimp, Simplified)
-- **Boundary F1 (held-out)**: 95.64% / 95.60%
+- **Word F1 (held-out)**: 90.58% (GSD, Traditional) / 90.63% (GSDSimp, Simplified)
+- **Boundary F1 (held-out)**: 95.52% / 95.59%
 - **File size**: ~1.7 MB
 
 ### chinese_pos.model

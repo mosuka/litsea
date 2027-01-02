@@ -50,26 +50,26 @@ Recall = TP / (TP + FN)
 
 | モデル | 単語 F1 | 境界 F1 | 学習コーパス |
 |-------|---------|---------|-----------------|
-| japanese.model | 97.16% | 98.79% | UD Japanese-GSD |
-| korean.model | 99.90% | 99.96% | UD Korean-GSD |
-| chinese.model（GSD、繁体字で評価） | 90.73% | 95.64% | UD Chinese-GSD + Chinese-GSDSimp |
-| chinese.model（GSDSimp、簡体字で評価） | 90.62% | 95.60% | UD Chinese-GSD + Chinese-GSDSimp |
+| japanese.model | 97.18% | 98.78% | UD Japanese-GSD |
+| korean.model | 99.91% | 99.96% | UD Korean-GSD |
+| chinese.model（GSD、繁体字で評価） | 90.58% | 95.52% | UD Chinese-GSD + Chinese-GSDSimp |
+| chinese.model（GSDSimp、簡体字で評価） | 90.63% | 95.59% | UD Chinese-GSD + Chinese-GSDSimp |
 | english.model | 98.52% | 99.25% | UD English-EWT |
-| thai.model | 89.00% | 95.81% | UD Thai-TUD |
-| classical_chinese.model | 98.25% | 99.26% | UD Classical_Chinese-Kyoto |
+| thai.model | 88.63% | 95.63% | UD Thai-TUD |
+| classical_chinese.model | 98.32% | 99.29% | UD Classical_Chinese-Kyoto |
 | vietnamese.model | 91.05% | 96.54% | UD Vietnamese-VTB（train と dev） |
-| french.model（GSD で評価） | 99.78% | 99.89% | UD French-GSD + French-ParisStories + French-Rhapsodie |
-| spanish.model（GSD で評価） | 99.80% | 99.93% | UD Spanish-AnCora + Spanish-GSD |
+| french.model（GSD で評価） | 99.79% | 99.90% | UD French-GSD + French-ParisStories + French-Rhapsodie |
+| spanish.model（GSD で評価） | 99.81% | 99.93% | UD Spanish-AnCora + Spanish-GSD |
 | spanish.model（AnCora で評価） | 99.94% | 99.98% | UD Spanish-AnCora + Spanish-GSD |
-| portuguese.model（Alienista で評価） | 99.80% | 99.93% | UD Portuguese の 6 つのツリーバンク（下を参照） |
-| russian.model（GSD で評価） | 99.28% | 99.68% | UD Russian-GSD + Russian-Taiga（詩を除く） |
+| portuguese.model（Alienista で評価） | 99.81% | 99.93% | UD Portuguese の 6 つのツリーバンク（下を参照） |
+| russian.model（GSD で評価） | 99.25% | 99.67% | UD Russian-GSD + Russian-Taiga（詩を除く） |
 | german.model（PUD の Wikipedia で評価） | 99.84% | 99.94% | UD German-GSD（新聞を除く） |
 
 韓国語と英語は、元の空白を保持したテキスト（空白保持 TSV コーパス。空白
 トークンは F1 の計算から除外）で学習・評価しています。この 2 言語では空白が
 ほとんどの語境界を示すため、空白を使わずに表記される日本語・中国語に比べて
 タスクが容易になります — このスコアは言語間で直接比較できません。韓国語の
-ほぼ決定論的な 99.90% と、それより低い英語の 98.52% はどちらもこの同じ
+ほぼ決定論的な 99.91% と、それより低い英語の 98.52% はどちらもこの同じ
 空白保持プロトコルによるものですが、両者の差は空白があってもなお英語に残る
 曖昧性（短縮形、ハイフン付き複合語、省略語）に由来します。タイ語も同じ
 プロトコルを使いますが、テキストの空白は句と句の間にしかなく（UD Thai-TUD の
@@ -78,7 +78,7 @@ train 分割では語境界の 11.3%）、空白で決まる境界は多くあ�
 （issue #336。[タイ語](../language-support/thai.md#文字-trigram)を参照）、
 文字の 4-gram を読むようになって 89.05% に上がりました（issue #343。
 [タイ語](../language-support/thai.md#文字-4-gram)を参照）。held-out の test 分割を持つ
-言語のうち、これより低いのはラオ語だけです（85.30%、HVULao_NLP の test 分割での値で、
+言語のうち、これより低いのはラオ語だけです（85.31%、HVULao_NLP の test 分割での値で、
 その分割は UD Thai-TUD より一貫性が低いものです。[ラオ語](../language-support/lao.md#学習済みモデル)を参照）。
 train 分割のない広東語は、学習から除いた文書でこれより低い値です。
 
@@ -109,13 +109,13 @@ Alienista の test 分割だけです。ほかのツリーバンクでのスコ�
 
 ロシア語も同じプロトコルを使い、UD Russian-GSD と、詩を除いた UD Russian-Taiga の
 train 分割で学習しています。`resources/eval/` にゴールドファイルがあるのは GSD の test
-分割だけです。Taiga の test 分割での `russian.model` の単語 F1 は 99.23% です
+分割だけです。Taiga の test 分割での `russian.model` の単語 F1 は 99.22% です
 （[ロシア語](../language-support/russian.md#学習済みモデル)を参照）。
 
 ドイツ語も同じプロトコルを使い、UD German-GSD の train 分割のうち、レビューと Web の
 文章で学習しています。ゴールドファイルは GSD の test 分割ではなく、UD German-PUD のうち
 Wikipedia の文です。GSD の test 分割は、ほとんどが研究用に限られたコーパスの新聞だからです。学習データと
-同じように直した GSD の test 分割での `german.model` の単語 F1 は 99.89% です
+同じように直した GSD の test 分割での `german.model` の単語 F1 は 99.90% です
 （[ドイツ語](../language-support/german.md#学習済みモデル)を参照）。
 
 ペルシア語も同じプロトコルを使いますが、表にはありません。UD Persian-PerDT の test 分割が
@@ -125,7 +125,7 @@ Wikipedia の文です。GSD の test 分割は、ほとんどが研究用に限
 
 インドネシア語も同じプロトコルを使い、UD Indonesian-GSD と Indonesian-CSUI の train 分割と、UD
 Indonesian-PUD のニュースで学習しています。ゴールドファイルは PUD の残り半分、Wikipedia の文です。学習
-データと同じように直した GSD の test 分割での `indonesian.model` の単語 F1 は 99.55%、CSUI の test 分割
+データと同じように直した GSD の test 分割での `indonesian.model` の単語 F1 は 99.53%、CSUI の test 分割
 では 99.38% です（[インドネシア語](../language-support/indonesian.md#学習済みモデル)を参照）。
 
 ヘブライ語も同じプロトコルを使い、UD Hebrew-IAHLTwiki と Hebrew-IAHLTknesset の train 分割で学習しています。
@@ -171,7 +171,7 @@ PUD の残りの半分、Wikipedia の文で、`czech.model` の単語 F1 は 99
 `litsea corpus convert -l hindi` で変換してください。
 
 アラビア語も同じプロトコルを使い、UD Arabic-PUD のニュースと、品詞を付けたアラビア語版 Wikipedia と Tatoeba の文で
-学習しています。ゴールドファイルは PUD の残りの半分、Wikipedia の文で、`arabic.model` の単語 F1 は 99.55% です
+学習しています。ゴールドファイルは PUD の残りの半分、Wikipedia の文で、`arabic.model` の単語 F1 は 99.47% です
 （[アラビア語](../language-support/arabic.md#学習済みモデル)を参照）。アラビア語のゴールドデータは、学習データと同じく
 `litsea corpus convert -l arabic` で変換してください。
 
@@ -191,7 +191,7 @@ Wikipedia の 500 文で、`polish.model` の単語 F1 は 99.87% です（[ポ�
 
 古典中国語はここでは文ごとに採点しています。その test 分割は train 分割と作品を
 共有しているため、このスコアはモデルが学習で見た作品に対するものです。学習から
-除いた作品では、`classical_chinese.model` は平均 95.16%、作品ごとには 81.59% から
+除いた作品では、`classical_chinese.model` は平均 95.19%、作品ごとには 81.81% から
 99.07% です（[古典中国語](../language-support/classical-chinese.md#設定の選び方)を参照）。
 
 広東語は表にありません。UD Cantonese-HK には test 分割しかなく、`cantonese.model`
@@ -219,7 +219,7 @@ dev 分割）で学習しているため held-out にあたります）を使っ
 再現できます:
 
 ```sh
-litsea evaluate models/japanese.model resources/eval/japanese_gsd_test.txt
+litsea evaluate models/japanese.model resources/eval/japanese_gsd_test.tsv
 litsea evaluate models/korean.model resources/eval/korean_gsd_test.tsv
 litsea evaluate models/chinese.model resources/eval/chinese_gsd_test.txt
 litsea evaluate models/english.model resources/eval/english_ewt_test.tsv
@@ -252,7 +252,7 @@ litsea evaluate models/english.model /tmp/english_joined.tsv
 採点できます:
 
 ```sh
-litsea evaluate models/japanese_pos.model resources/eval/japanese_gsd_test.txt
+litsea evaluate models/japanese_pos.model resources/eval/japanese_gsd_test.tsv
 litsea evaluate models/english_pos.model resources/eval/english_ewt_test.tsv
 ```
 

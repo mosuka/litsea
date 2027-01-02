@@ -148,16 +148,16 @@ test split rewritten in each style.
 
 | Test split | Sentences | Rule | `french.model` Word F1 | `french_pos.model` Word F1 | Tagged Word F1 |
 |------------|----------:|-----:|-----------------------:|---------------------------:|---------------:|
-| GSD | 416 | 90.22% | 99.78% | 99.81% | 94.77% |
-| GSD, `curly` | 416 | 90.22% | 99.78% | 99.81% | 94.78% |
-| GSD, `nbsp` | 416 | 90.22% | 99.77% | 99.81% | 94.77% |
-| GSD, `nnbsp` | 416 | 90.22% | 99.78% | 99.81% | 94.77% |
-| GSD, `tight` | 416 | 90.22% | 99.75% | 99.79% | 94.71% |
-| ParisStories | 697 | 91.58% | 99.61% | 99.66% | 94.98% |
-| Rhapsodie | 840 | 88.94% | 99.59% | 99.62% | 94.88% |
+| GSD | 416 | 90.22% | 99.79% | 99.78% | 94.85% |
+| GSD, `curly` | 416 | 90.22% | 99.79% | 99.78% | 94.86% |
+| GSD, `nbsp` | 416 | 90.22% | 99.79% | 99.79% | 94.86% |
+| GSD, `nnbsp` | 416 | 90.22% | 99.79% | 99.78% | 94.85% |
+| GSD, `tight` | 416 | 90.22% | 99.76% | 99.76% | 94.78% |
+| ParisStories | 697 | 91.58% | 99.62% | 99.67% | 95.05% |
+| Rhapsodie | 840 | 88.94% | 99.62% | 99.62% | 94.87% |
 
 With other seeds of the random choices in the corpus (0 to 7), the Word F1
-of `french.model` is 99.74% to 99.79% on GSD and 99.61% to 99.74% on
+of `french.model` is 99.74% to 99.80% on GSD and 99.62% to 99.74% on
 ParisStories.
 
 The GSD test split is in `resources/eval/` (`french_gsd_test.tsv`).
@@ -168,18 +168,18 @@ The GSD test split is in `resources/eval/` (`french_gsd_test.tsv`).
   added for titles and initials, some sentences joined (13,421 lines, space-preserving TSV corpus)
 - **Training options**: `--tag-free`, the base templates and
   `TW`, 20 epochs of Averaged Perceptron training, collapsed to one
-  weight per feature, not pruned (9,458 features) -- see
+  weight per feature, not pruned (9,344 features) -- see
   [Build the Models](#build-the-models)
-- **Word F1 (held-out)**: 99.78% on GSD (precision 99.76%, recall 99.80%)
-- **Boundary F1 (held-out)**: 99.89% on GSD
-- **File size**: ~255 KB
+- **Word F1 (held-out)**: 99.79% on GSD (precision 99.77%, recall 99.80%)
+- **Boundary F1 (held-out)**: 99.90% on GSD
+- **File size**: ~252 KB
 
 ### french_pos.model
 
 - **Algorithm**: two-stage segmentation + POS tagging
 - **Stage-2 feature set**: `full`, stage 1 with `TW`, 20 epochs
-- **Word F1 (held-out)**: 99.81% on GSD
-- **Tagged Word F1 (held-out)**: 94.77% on GSD
+- **Word F1 (held-out)**: 99.78% on GSD
+- **Tagged Word F1 (held-out)**: 94.85% on GSD
 - **File size**: ~4.8 MB
 - **Details**: see [Pre-trained Models](../pre-trained-models.md#french_posmodel)
 

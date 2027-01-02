@@ -51,16 +51,16 @@ mod tests {
             assert_eq!(code(c), "U", "{c:?}");
         }
         // The edges of the ranges, and the signs between them
-        assert_eq!(code('\u{03FF}'), "O"); // Ͽ, Greek
+        assert_eq!(code('\u{03FF}'), "U"); // Ͽ, Greek
         assert_eq!(code('\u{0400}'), "U"); // Ѐ
         assert_eq!(code('\u{0481}'), "A"); // ҁ
         assert_eq!(code('\u{0482}'), "O"); // ҂, thousands sign
-        assert_eq!(code('\u{0483}'), "O"); // Combining titlo
-        assert_eq!(code('\u{0489}'), "O"); // Combining millions sign
+        assert_eq!(code('\u{0483}'), "U"); // Combining titlo
+        assert_eq!(code('\u{0489}'), "U"); // Combining millions sign
         assert_eq!(code('\u{048A}'), "U"); // Ҋ
         assert_eq!(code('\u{04CF}'), "A"); // ӏ, the lowercase palochka
         assert_eq!(code('\u{052F}'), "A"); // ԯ
-        assert_eq!(code('\u{0531}'), "O"); // Ա, Armenian
+        assert_eq!(code('\u{0531}'), "U"); // Ա, Armenian
     }
 
     #[test]

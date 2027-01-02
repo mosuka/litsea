@@ -50,15 +50,14 @@ initials and abbreviations of places, addresses, titles and currencies, such
 as `г.`, `о.`, `ул.`, `просп.`, `проф.` and `руб.`, keep theirs. Sentences for
 23 of them are added to the training corpus (see [Preparing a
 Corpus](../training-guide/preparing-corpus.md#abbreviations)). In articles of
-the Russian Wikipedia, 654 places with one of them between a word and a name
-were looked at: `russian.model` keeps the period in all of them and
-`russian_pos.model` in 652.
+the Russian Wikipedia, 585 places with one of them between a word and a name
+were looked at: both models keep the period in all of them.
 
 A model sees only the three characters before the period, so some words that
 end like one of these abbreviations keep their period too when they end a
 sentence inside a line: `груб.` and `труб.` (`руб.`), `эпос.` (`пос.`),
 `катастроф.` (`проф.`), `каскад.` (`акад.`). `russian_pos.model` cuts it in the
-first two. In 10,011 articles of the Russian Wikipedia, `пос.` stands before a
+first three. In 10,011 articles of the Russian Wikipedia, `пос.` stands before a
 capitalized word 136 times and a word such as `эпос` ends a sentence 9 times;
 for `проф.` it is 104 against 22, for `руб.` 52 against 12, for `долл.` 234
 against 71 and for `акад.` 32 against 29.
@@ -69,8 +68,8 @@ against 4), and `тел.` is a word itself ("of bodies"). No sentences are added
 for these four, and they lose their period before a name. `стр.` loses it
 before a number too (`стр. 5`), and `рис.` mostly keeps it there. `им.`
 (`имени`, "named after") is also the pronoun "to them", which ends sentences.
-Of 331 places in those articles where it stands between a word and a name,
-`russian.model` keeps the period in 189 and `russian_pos.model` in 254. A
+Of 160 places in other articles where it stands between a word and a name,
+`russian.model` keeps the period in 115 and `russian_pos.model` in 80. A
 [user dictionary](../litsea-cli/segment.md#user-dictionary---user-words) with
 those abbreviations keeps them whole.
 
@@ -83,10 +82,10 @@ with a sign inside can be cut too, such as `20:7` and `2011/12`, and so can a
 number from its unit: `180см` is cut and `5кг` is not. The treebanks have both
 forms of each.
 
-Of 1,691 numbers with a decimal comma or a point (`1,5`, `205,1`, `31.52`) in
-articles of the Russian Wikipedia, `russian.model` keeps 1,649 whole and
-`russian_pos.model` 1,668. Of those with a comma that the test splits write as
-one word, `russian.model` keeps 6 of 7 in GSD, 9 of 9 in Taiga and 9 of 9 in
+Of 1,451 numbers with a decimal comma or a point (`1,5`, `205,1`, `31.52`) in
+articles of the Russian Wikipedia, `russian.model` keeps 1,389 whole and
+`russian_pos.model` 1,421. Of those with a comma that the test splits write as
+one word, `russian.model` keeps 5 of 7 in GSD, 12 of 12 in Taiga and 9 of 9 in
 PUD.
 
 ## Typography
@@ -121,7 +120,7 @@ lowercase in `A` (`cyrillic_char_type_id` in
 blocks Cyrillic and Cyrillic Supplement, so they have the letters of the
 other languages written in Cyrillic too.
 
-With English's types, where every Cyrillic letter is in `O`, the Word F1 was
+With English's types, where every Cyrillic letter was in `O` then, the Word F1 was
 0.50 points lower on social media (standard error 0.27) and 0.10 on the
 reviews (0.05), and level elsewhere, and the initials before a name stayed
 whole in 796 of 864 cases instead of all. Classes that tell Cyrillic letters
@@ -218,14 +217,14 @@ sentences per line. The models are not trained on the last three sets.
 
 | Test split | Sentences | Rule | `russian.model` Word F1 | Joined | `russian_pos.model` Word F1 | Tagged Word F1 |
 |------------|----------:|-----:|------------------------:|-------:|----------------------------:|---------------:|
-| GSD | 601 | 89.69% | 99.28% | 99.25% | 99.47% | 94.31% |
-| GSD, `angle` style | 601 | 97.83% | 99.28% | 99.25% | 99.47% | 94.32% |
-| Taiga | 1,217 | 92.58% | 99.23% | 99.24% | 99.33% | 94.23% |
-| Taiga, books | 336 | 91.16% | 99.71% | 99.71% | 99.82% | 96.00% |
-| Taiga, social media | 805 | 92.69% | 98.88% | 98.90% | 98.99% | 93.37% |
-| Taiga, poems | 68 | 97.85% | 99.86% | 99.86% | 100.00% | 92.81% |
-| PUD | 1,000 | 97.99% | 99.56% | 99.55% | 99.62% | 95.50% |
-| Poetry | 728 | 94.44% | 99.76% | 99.78% | 99.82% | 93.87% |
+| GSD | 601 | 89.69% | 99.25% | 99.25% | 99.40% | 94.26% |
+| GSD, `angle` style | 601 | 97.83% | 99.25% | 99.25% | 99.40% | 94.29% |
+| Taiga | 1,217 | 92.58% | 99.22% | 99.21% | 99.36% | 94.25% |
+| Taiga, books | 336 | 91.16% | 99.71% | 99.68% | 99.82% | 95.98% |
+| Taiga, social media | 805 | 92.69% | 98.87% | 98.88% | 99.03% | 93.43% |
+| Taiga, poems | 68 | 97.85% | 99.86% | 99.86% | 100.00% | 92.63% |
+| PUD | 1,000 | 97.99% | 99.55% | 99.54% | 99.58% | 95.49% |
+| Poetry | 728 | 94.44% | 99.78% | 99.79% | 99.82% | 93.91% |
 
 The books of the Taiga test split are other chapters and articles of books
 that its train split has too, so their row does not tell how the models do on
@@ -250,19 +249,19 @@ litsea evaluate models/russian_pos.model /tmp/russian_test.tsv
   joined (124,421 lines, space-preserving TSV corpus)
 - **Training options**: `--tag-free`, the base templates and `TW`, 20 epochs
   of Averaged Perceptron training, collapsed to one weight per feature, not
-  pruned (23,964 features) -- see [Build
+  pruned (23,625 features) -- see [Build
   the Models](#build-the-models)
-- **Word F1 (held-out)**: 99.28% on GSD (precision 99.25%, recall 99.30%),
-  99.23% on Taiga
-- **Boundary F1 (held-out)**: 99.68% on GSD, 99.67% on Taiga
-- **File size**: ~675 KB
+- **Word F1 (held-out)**: 99.25% on GSD (precision 99.23%, recall 99.27%),
+  99.22% on Taiga
+- **Boundary F1 (held-out)**: 99.67% on GSD, 99.66% on Taiga
+- **File size**: ~664 KB
 
 ### russian_pos.model
 
 - **Algorithm**: two-stage segmentation + POS tagging
 - **Stage-2 feature set**: `full`, stage 1 with `TW`, 20 epochs
-- **Word F1 (held-out)**: 99.47% on GSD, 99.33% on Taiga
-- **Tagged Word F1 (held-out)**: 94.31% on GSD, 94.23% on Taiga
+- **Word F1 (held-out)**: 99.40% on GSD, 99.36% on Taiga
+- **Tagged Word F1 (held-out)**: 94.26% on GSD, 94.25% on Taiga
 - **File size**: ~18.6 MB, the largest of the bundled models, for the words of
   the books: its lexicon has 174,718 entries
 - **Details**: see [Pre-trained Models](../pre-trained-models.md#russian_posmodel)

@@ -1,6 +1,8 @@
 //! Lao, with the type codes of [`thai`](super::thai).
 
-use super::char_class::{DIGIT_TYPE_ID, OTHER_TYPE_ID, PUNCT_TYPE_ID, punct_latin_digit};
+use super::char_class::{
+    DIGIT_TYPE_ID, LATIN_TYPE_ID, PUNCT_TYPE_ID, other_script_type_id, punct_latin_digit,
+};
 use super::spec::LanguageSpec;
 use super::thai::TYPE_CODES;
 use crate::packed_model::TemplateSet;
@@ -60,7 +62,8 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
 ///   U+0EC6 ko la), ASCII punctuation and General Punctuation
 ///   (U+2010..=U+2027), and the shared punctuation of [`punct_latin_digit`]
 /// - "N" (3): Lao digits (U+0ED0..=U+0ED9) and the shared digits
-/// - "A" (2): Latin, via [`punct_latin_digit`]
+/// - "A" (2): Latin, via [`punct_latin_digit`], and the letters of other
+///   scripts, via [`other_script_type_id`]
 /// - "O" (0): Other (fallback), including the unassigned code points of the
 ///   Lao block
 fn lao_char_type_id(c: char) -> u8 {
@@ -87,7 +90,7 @@ fn lao_char_type_id(c: char) -> u8 {
         | '['..='`'
         | '{'..='~'
         | '\u{2010}'..='\u{2027}' => PUNCT_TYPE_ID, // "P"
-        _ => punct_latin_digit(c).unwrap_or(OTHER_TYPE_ID),
+        _ => punct_latin_digit(c).unwrap_or_else(|| other_script_type_id(c, LATIN_TYPE_ID)),
     }
 }
 
@@ -147,8 +150,11 @@ mod tests {
         for c in ['\u{0EBE}', '\u{0EC5}', '\u{0EC7}', '\u{0ECF}', '\u{0EDA}', '\u{0EE0}'] {
             assert_eq!(lang.char_type(c), "O", "{c:?}");
         }
-        assert_eq!(lang.char_type('\u{0E01}'), "O"); // Thai letter is Other in Lao
-        assert_eq!(lang.char_type('\u{5B57}'), "O"); // CJK ideograph is Other in Lao
+        assert_eq!(lang.char_type('\u{0E01}'), "A"); // A letter of another script
+        assert_eq!(lang.char_type('\u{5B57}'), "A"); // Another script
+        for c in "СδשاकགĀéあ한\u{0301}".chars() {
+            assert_eq!(lang.char_type(c), "A", "{c:?}");
+        }
         assert_eq!(lang.char_type('\n'), "O"); // Newline is not horizontal whitespace
     }
 }

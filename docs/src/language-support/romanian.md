@@ -92,7 +92,8 @@ A rule for them would need to know the words: `și-a` is `și-` and `a`, `să-i`
 - A few abbreviations: `romanian.model` mostly cuts `ing.` before a name, which
   `romanian_pos.model` does not do. `gen.` (general) and `cap.` (chapter) are often cut, since
   `gen` (kind) and `cap` (head) are words that a sentence can end with.
-- A run of emoji is not cut into each of them: `Ce frumos 😀😀😀!` has one word of three.
+- A run of emoji is not always cut into each of them: `romanian.model` leaves two of
+  `Ce frumos 😀😀😀!` together.
 - The spelling before 1993 (`sînt` for `sunt`) is rare in the training data: the words are
   cut right, but `sînt` is tagged as an adverb in `Sînt acasă.`
 
@@ -121,7 +122,7 @@ Text with only some of its diacritics was not measured.
 Older text and old fonts have `ş` and `ţ` with a cedilla, where the standard has `ș` and `ț`
 with a comma below. The segmenter reads the former as the latter, and the hyphens U+2010
 and U+2011 (the no-break hyphen) as `-`. The words it returns have the letters of the text.
-On the dev split of RRT with these characters put in, and with the bundled models:
+On the dev split of RRT with these characters put in, and with the models before issue #591:
 
 | Text | Word F1 / Tagged Word F1 as it is | Read as the standard |
 |------|----------------------------------:|---------------------:|
@@ -271,19 +272,19 @@ were not checked by hand:
 | Places | Number | `romanian.model` | `romanian_pos.model` |
 |--------|-------:|-----------------:|---------------------:|
 | The end of a sentence inside a paragraph: the period is cut from the word | 22,809 | 99.7% | 99.7% |
-| `s-a`, `l-au`, `n-am`: cut after the hyphen and nowhere else | 8,559 | 99.7% | 99.8% |
+| `s-a`, `l-au`, `n-am`: cut after the hyphen and nowhere else | 8,559 | 99.6% | 99.9% |
 | `într-o`, `dintr-un`: the same | 2,965 | 100.0% | 100.0% |
 | `Și-a` at the start of a sentence: the same | 68 | 100.0% | 100.0% |
 | `să-l`, `nu-i`: cut before the hyphen and nowhere else | 1,069 | 100.0% | 99.8% |
 | `luându-i`, `aflându-se`: the same | 1,263 | 100.0% | 99.5% |
-| `XIX-lea`, `III-a`: the same | 1,702 | 97.2% | 97.7% |
+| `XIX-lea`, `III-a`: the same | 1,702 | 97.1% | 97.2% |
 | `3-a`, `9-lea`: the same | 637 | 100.0% | 100.0% |
-| `CD-ul`, `ONG-uri`: the same | 226 | 99.6% | 100.0% |
-| `Cluj-Napoca`: one word | 1,885 | 99.2% | 98.6% |
-| An abbreviation of the table, such as `sec.`: one word | 757 | 99.7% | 99.9% |
-| An initial: one word | 543 | 98.2% | 98.2% |
+| `CD-ul`, `ONG-uri`: the same | 226 | 100.0% | 100.0% |
+| `Cluj-Napoca`: one word | 1,885 | 98.6% | 98.6% |
+| An abbreviation of the table, such as `sec.`: one word | 757 | 99.3% | 99.9% |
+| An initial: one word | 543 | 97.8% | 98.7% |
 | `1.250`, `3,5%`: one word | 4,453 | 98.9% | 98.9% |
-| `1990-2000`, `10–15%`: one word | 2,883 | 99.4% | 99.6% |
+| `1990-2000`, `10–15%`: one word | 2,883 | 99.5% | 99.5% |
 | Three periods after a word: cut from it | 60 | 90.0% | 90.0% |
 
 ## Pre-trained Models
@@ -299,12 +300,12 @@ hyphen next to one to three letters or after `într`, `dintr` and `printr`. "Joi
 
 | Test sentences | Sentences | Rule | `romanian.model` Word F1 | Joined | `romanian_pos.model` Word F1 | Tagged Word F1 |
 |----------------|----------:|-----:|-------------------------:|-------:|-----------------------------:|---------------:|
-| RRT, the file in `resources/eval/` | 206 | 98.65% | 99.64% | 99.58% | 99.61% | 95.77% |
-| RRT, test split | 729 | 98.43% | 99.67% | 99.61% | 99.72% | 94.32% |
-| RRT, test split without the three sources | 566 | 98.64% | 99.73% | 99.65% | 99.71% | 94.69% |
-| RRT, test split without diacritics | 729 | 98.12% | 99.66% | 99.58% | 99.70% | 93.76% |
-| RRT, test split as released | 729 | 98.21% | 99.21% | 99.14% | 99.25% | 93.86% |
-| SiMoNERo, test split | 477 | 99.49% | 99.94% | 99.93% | 99.90% | 95.74% |
+| RRT, the file in `resources/eval/` | 206 | 98.65% | 99.58% | 99.56% | 99.58% | 95.74% |
+| RRT, test split | 729 | 98.43% | 99.72% | 99.66% | 99.71% | 94.30% |
+| RRT, test split without the three sources | 566 | 98.64% | 99.71% | 99.63% | 99.71% | 94.69% |
+| RRT, test split without diacritics | 729 | 98.12% | 99.68% | 99.62% | 99.69% | 93.75% |
+| RRT, test split as released | 729 | 98.21% | 99.25% | 99.20% | 99.25% | 93.84% |
+| SiMoNERo, test split | 477 | 99.49% | 99.93% | 99.93% | 99.90% | 95.69% |
 
 All but the one "as released" are cut in one way, as the training data are.
 
@@ -326,19 +327,19 @@ litsea evaluate models/romanian_pos.model /tmp/romanian_test.tsv
   abbreviations and attached words, each sentence again without diacritics, and some
   sentences joined (29,838 lines, space-preserving TSV corpus)
 - **Training options**: `--tag-free`, the base templates and `TW`, 10 epochs of Averaged
-  Perceptron training, collapsed to one weight per feature, not pruned (7,184 features) --
+  Perceptron training, collapsed to one weight per feature, not pruned (7,127 features) --
   see [Build the Models](#build-the-models)
-- **Word F1 (held-out)**: 99.67% on the test split of RRT (precision 99.69%, recall
-  99.66%), 99.94% on that of SiMoNERo
-- **Boundary F1 (held-out)**: 99.88% on RRT, 99.98% on SiMoNERo
-- **File size**: ~193 KB
+- **Word F1 (held-out)**: 99.72% on the test split of RRT (precision 99.77%, recall
+  99.67%), 99.93% on that of SiMoNERo
+- **Boundary F1 (held-out)**: 99.89% on RRT, 99.97% on SiMoNERo
+- **File size**: ~191 KB
 
 ### romanian_pos.model
 
 - **Algorithm**: two-stage segmentation + POS tagging
 - **Stage-2 feature set**: `full`, stage 1 with `TW`, 10 epochs
-- **Word F1 (held-out)**: 99.72% on the test split of RRT, 99.90% on that of SiMoNERo
-- **Tagged Word F1 (held-out)**: 94.32% on RRT, 95.74% on SiMoNERo
+- **Word F1 (held-out)**: 99.71% on the test split of RRT, 99.90% on that of SiMoNERo
+- **Tagged Word F1 (held-out)**: 94.30% on RRT, 95.69% on SiMoNERo
 - **File size**: ~5.6 MB
 - **Details**: see [Pre-trained Models](../pre-trained-models.md#romanian_posmodel)
 

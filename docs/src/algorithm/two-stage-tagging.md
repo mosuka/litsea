@@ -65,34 +65,34 @@ limits.
 
 | Language | Word F1 | Tagged F1 | Throughput |
 |----------|---------|-----------|------------|
-| Japanese | 97.11% | 93.20% | 8.44M chars/s‡ |
-| Chinese (GSD / GSDSimp) | 90.70% / 90.79% | 81.99% / 82.04% | 8.72M chars/s\* |
-| Korean | 99.88% | 94.06% | 11.27M chars/s |
-| English | 98.57% | 90.78% | 13.89M chars/s‡ |
-| Thai | 89.09% | 77.79% | 12.12M chars/s§ |
-| Classical Chinese¶ | 98.04% | 87.83% | not measured |
+| Japanese | 97.19% | 93.16% | 8.44M chars/s‡ |
+| Chinese (GSD / GSDSimp) | 90.77% / 90.68% | 82.15% / 82.12% | 8.72M chars/s\* |
+| Korean | 99.89% | 94.07% | 11.27M chars/s |
+| English | 98.58% | 90.78% | 13.89M chars/s‡ |
+| Thai | 89.12% | 78.06% | 12.12M chars/s§ |
+| Classical Chinese¶ | 98.03% | 87.72% | not measured |
 | Vietnamese† | 91.01% | 80.33% | not measured |
-| Cantonese‖ | 87.12% | 74.40% | not measured |
-| Lao†† | 85.32% | 77.60% | not measured |
-| French‡‡ | 99.81% | 94.77% | not measured |
-| Classical Tibetan§§ | 91.67% | 87.01% | not measured |
-| Spanish¶¶ (GSD / AnCora) | 99.80% / 99.93% | 93.30% / 96.10% | not measured |
-| Portuguese‖‖ (Alienista / Porttinari) | 99.81% / 99.92% | 92.46% / 94.91% | not measured |
-| Russian††† (GSD / Taiga) | 99.47% / 99.33% | 94.31% / 94.23% | not measured |
-| German‡‡‡ (PUD, Wikipedia / GSD) | 99.84% / 99.90% | 91.15% / 93.18% | not measured |
+| Cantonese‖ | 87.03% | 74.50% | not measured |
+| Lao†† | 85.26% | 77.61% | not measured |
+| French‡‡ | 99.78% | 94.85% | not measured |
+| Classical Tibetan§§ | 91.69% | 87.00% | not measured |
+| Spanish¶¶ (GSD / AnCora) | 99.80% / 99.94% | 93.29% / 96.17% | not measured |
+| Portuguese‖‖ (Alienista / Porttinari) | 99.80% / 99.93% | 92.46% / 94.92% | not measured |
+| Russian††† (GSD / Taiga) | 99.40% / 99.36% | 94.26% / 94.25% | not measured |
+| German‡‡‡ (PUD, Wikipedia / GSD) | 99.84% / 99.88% | 91.16% / 93.25% | not measured |
 | Persian§§§ | 99.73% | 94.66% | not measured |
-| Indonesian¶¶¶ (PUD, Wikipedia / GSD / CSUI) | 99.58% / 99.52% / 99.36% | 92.56% / 92.75% / 92.63% | not measured |
-| Hebrew‖‖‖ (IAHLTwiki / IAHLTknesset) | 96.63% / 97.02% | 89.75% / 91.48% | not measured |
+| Indonesian¶¶¶ (PUD, Wikipedia / GSD / CSUI) | 99.60% / 99.58% / 99.34% | 92.47% / 92.86% / 92.59% | not measured |
+| Hebrew‖‖‖ (IAHLTwiki / IAHLTknesset) | 96.56% / 96.98% | 89.74% / 91.44% | not measured |
 | Turkish†††† (PUD, Wikipedia / BOUN) | 99.57% / 99.33% | 83.88% / 90.26% | not measured |
-| Romanian‡‡‡‡ (RRT / SiMoNERo) | 99.72% / 99.90% | 94.32% / 95.74% | not measured |
+| Romanian‡‡‡‡ (RRT / SiMoNERo) | 99.71% / 99.90% | 94.30% / 95.69% | not measured |
 | Dutch§§§§ (LassySmall / Alpino) | 99.93% / 99.96% | 94.05% / 93.22% | not measured |
 | Czech¶¶¶¶ (PUD, Wikipedia / CAC) | 99.83% / 100.00% | 95.11% / 97.14% | not measured |
 | Italian‖‖‖‖ (PUD, Wikipedia / ParlaMint / MarkIT / TWITTIRO) | 99.84% / 99.95% / 99.92% / 99.44% | 90.77% / 93.96% / 92.19% / 89.17% | not measured |
-| Hindi††††† (PUD, Wikipedia) | 100.00% | 93.43% | not measured |
-| Arabic‡‡‡‡‡ (PUD, Wikipedia) | 99.50% | 93.16% | not measured |
+| Hindi††††† (PUD, Wikipedia) | 100.00% | 93.42% | not measured |
+| Arabic‡‡‡‡‡ (PUD, Wikipedia) | 99.45% | 93.09% | not measured |
 | Afrikaans‡‡‡‡‡‡ (AfriBooms) | 99.94% | 96.46% | not measured |
 | Marathi‡‡‡‡‡‡‡ (UFAL) | 100.00% | 87.77% | not measured |
-| Polish§§§§§ (PUD, Wikipedia / NKJP1M-SGJP) | 99.86% / 99.88% | 95.81% / 96.72% | not measured |
+| Polish§§§§§ (PUD, Wikipedia / NKJP1M-SGJP) | 99.86% / 99.90% | 95.81% / 96.73% | not measured |
 
 \* Measured for issue #331 at a 1-minute load average of 2.8 to 6.6,
 alternating with the previous `chinese_pos.model` (trained on UD
@@ -316,8 +316,8 @@ of what a user actually got.) Korean sat 0.03pt from `korean.model`'s
 99.91%. English sat 0.01pt from the `english.model` of that time (98.31%);
 since both were retrained with the `TW` character trigrams (issue #336),
 they scored the same, 98.59%. The present models, trained with some sentences
-joined into one line (issue #501), score 99.88% against 99.90% in Korean and
-98.57% against 98.52% in English.
+joined into one line (issue #501), score 99.89% against 99.91% in Korean and
+98.58% against 98.52% in English.
 
 The unspaced corpus caused **two** distinct train/inference mismatches,
 and both are now fixed:
@@ -337,9 +337,12 @@ single-candidate and therefore tagged `X` through the fixed-tag path
 without invoking the classifier — deterministic, and cheaper than the
 full-argmax guess the previous models fell back to.
 
-Languages written without spaces, such as Japanese and Chinese, are
-unaffected by all of this: the space-separated corpus already matched their
-real input. Thai, added later (issue #332), is
+Languages written without spaces, such as Japanese and Chinese, were
+unaffected by all of this: the space-separated corpus matched nearly all of
+their real input. Japanese and Classical Chinese have used the
+space-preserving corpus since issue #591, Japanese for the few spaces between
+words in Latin letters (see
+[Japanese](../language-support/japanese.md#training-corpus)). Thai, added later (issue #332), is
 written without spaces between most words but has them between phrases, and
 was trained on the space-preserving corpus from the start: on the UD
 Thai-TUD dev split, a segmentation model trained on the space-separated
