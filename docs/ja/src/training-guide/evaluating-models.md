@@ -185,6 +185,10 @@ Tatoeba の文で学習しています。ゴールドファイルは UFAL の te
 （[マラーティー語](../language-support/marathi.md#学習済みモデル)を参照）。マラーティー語のゴールドデータは、学習データと同じく
 `litsea corpus convert -l marathi` で変換してください。
 
+ポーランド語も同じプロトコルを使い、UD のツリーバンクではない NKJP1M-SGJP で学習しています。ゴールドファイルは UD Polish-PUD の
+Wikipedia の 500 文で、`polish.model` の単語 F1 は 99.87% です（[ポーランド語](../language-support/polish.md#学習済みモデル)を
+参照）。UD Polish-PUD のゴールドデータは `litsea corpus convert -l polish` で変換してください。数の品詞が、学習データと同じになります。
+
 古典中国語はここでは文ごとに採点しています。その test 分割は train 分割と作品を
 共有しているため、このスコアはモデルが学習で見た作品に対するものです。学習から
 除いた作品では、`classical_chinese.model` は平均 95.16%、作品ごとには 81.59% から

@@ -92,6 +92,7 @@ limits.
 | Arabic‡‡‡‡‡ (PUD, Wikipedia) | 99.50% | 93.16% | not measured |
 | Afrikaans‡‡‡‡‡‡ (AfriBooms) | 99.94% | 96.46% | not measured |
 | Marathi‡‡‡‡‡‡‡ (UFAL) | 100.00% | 87.77% | not measured |
+| Polish§§§§§ (PUD, Wikipedia / NKJP1M-SGJP) | 99.86% / 99.88% | 95.81% / 96.72% | not measured |
 
 \* Measured for issue #331 at a 1-minute load average of 2.8 to 6.6,
 alternating with the previous `chinese_pos.model` (trained on UD
@@ -274,6 +275,11 @@ Italian-ParlaMint (speeches), -MarkIT (essays of students) and -TWITTIRO (tweets
 `cargo bench` in issue #455. Counted as for Russian, on `sphut_goshti.txt`
 (219,192 characters), the model took 228.3M instructions to tag the text and 898.7M to load.
 
+§§§§§ On the 500 sentences of UD Polish-PUD that are from Wikipedia, and on 194 texts of NKJP1M-SGJP
+held out of training; see [Polish](../language-support/polish.md#pre-trained-models). Throughput was not
+measured with `cargo bench` in issue #464. Counted as for Russian, on `nad_niemnem.txt`
+(312,945 characters), the model took 318.6M instructions to tag the text and 1,522M to load.
+
 Two observations worth keeping in mind:
 
 - **Candidate-tag restriction is a real quality lever.** Restricting a
@@ -370,8 +376,9 @@ Portuguese (issue #465; see
 [Italian](../language-support/italian.md)), Hindi (issue #539; see
 [Hindi](../language-support/hindi.md)), Arabic (issue #540; see
 [Arabic](../language-support/arabic.md)), Afrikaans (issue #422; see
-[Afrikaans](../language-support/afrikaans.md)) and Marathi (issue #455; see
-[Marathi](../language-support/marathi.md)). Classical
+[Afrikaans](../language-support/afrikaans.md)), Marathi (issue #455; see
+[Marathi](../language-support/marathi.md)) and Polish (issue #464; see
+[Polish](../language-support/polish.md)). Classical
 Tibetan (issue #416) has a space after most phrases, and its models are
 trained on the space-preserving corpus as well (see
 [Classical Tibetan](../language-support/classical-tibetan.md#training-corpus)).
@@ -481,6 +488,8 @@ For Afrikaans (issue #422), it was 1.00 point on held-out text of six kinds, so 
 `full` at 10 epochs as well.
 For Marathi (issue #455), it was 0.82 points on the dev split of UD Marathi-CMUPAN, and `marathi_pos.model` has
 the same settings.
+For Polish (issue #464), it was 0.60 points on held-out news of UD Polish-PUD and 0.76 on held-out texts of
+NKJP1M-SGJP, and `polish_pos.model` has them too.
 Retraining with a different
 set is a matter of running `litsea train --pos --stage2-features <set>`
 again; nothing else changes.

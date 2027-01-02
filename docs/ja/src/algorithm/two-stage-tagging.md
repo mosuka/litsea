@@ -87,6 +87,7 @@ held-out の数値は UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK test split と HVULao_
 | アラビア語‡‡‡‡‡（PUD の Wikipedia） | 99.50% | 93.16% | 未計測 |
 | アフリカーンス語‡‡‡‡‡‡（AfriBooms） | 99.94% | 96.46% | 未計測 |
 | マラーティー語‡‡‡‡‡‡‡（UFAL） | 100.00% | 87.77% | 未計測 |
+| ポーランド語§§§§§（PUD の Wikipedia / NKJP1M-SGJP） | 99.86% / 99.88% | 95.81% / 96.72% | 未計測 |
 
 \* issue #331 で、1 分間の load average が 2.8〜6.6 のときに、以前の
 `chinese_pos.model`（UD Chinese-GSD だけで学習）と交互に測った値です。以前のモデルは
@@ -260,6 +261,11 @@ issue #442 では `cargo bench` で計測していません。ロシア語と同
 スループットは issue #455 では `cargo bench` で計測していません。ロシア語と同じ方法で、`sphut_goshti.txt`（219,192 文字）に
 対する命令数を数えると、このモデルはテキストのタグ付けに 228.3M 命令、読み込みに 898.7M 命令を要しました。
 
+§§§§§ UD Polish-PUD の Wikipedia の 500 文と、NKJP1M-SGJP の学習から除いた 194 テキストでの値です
+（[ポーランド語](../language-support/polish.md#学習済みモデル)を参照）。スループットは issue #464 では `cargo bench` で計測していません。
+ロシア語と同じ方法で、`nad_niemnem.txt`（312,945 文字）に対する命令数を数えると、このモデルはテキストのタグ付けに
+318.6M 命令、読み込みに 1,522M 命令を要しました。
+
 留意すべき 2 つの観察:
 
 - **候補タグ制限は実在する品質レバーです。** 既知単語の候補を実際に
@@ -344,7 +350,7 @@ trigram で学習し直してからは（issue #336）、どちらも 98.59%
 ペルシア語（issue #463）、インドネシア語（issue #444）、ヘブライ語（issue #442）、
 トルコ語（issue #476）、ルーマニア語（issue #466）、オランダ語（issue #432）、
 チェコ語（issue #430）、イタリア語（issue #446）、ヒンディー語（issue #539）、アラビア語（issue #540）、
-アフリカーンス語（issue #422）、マラーティー語（issue #455）のモデルも同じです
+アフリカーンス語（issue #422）、マラーティー語（issue #455）、ポーランド語（issue #464）のモデルも同じです
 （[スペイン語](../language-support/spanish.md)、
 [ポルトガル語](../language-support/portuguese.md)、
 [ロシア語](../language-support/russian.md)、
@@ -359,7 +365,8 @@ trigram で学習し直してからは（issue #336）、どちらも 98.59%
 [イタリア語](../language-support/italian.md)、
 [ヒンディー語](../language-support/hindi.md)、
 [アラビア語](../language-support/arabic.md)、
-[アフリカーンス語](../language-support/afrikaans.md)、[マラーティー語](../language-support/marathi.md)を参照）。
+[アフリカーンス語](../language-support/afrikaans.md)、[マラーティー語](../language-support/marathi.md)、
+[ポーランド語](../language-support/polish.md)を参照）。
 古典チベット語（issue #416）は、ほとんどの句の後に空白があり、2 つのモデルは
 どちらもやはり空白保持コーパスで学習しています
 （[古典チベット語](../language-support/classical-tibetan.md#学習コーパス)を参照）。
@@ -471,6 +478,8 @@ UD Spanish-AnCora で 1.46 ポイント、Spanish-GSD で 0.86 ポイント上�
 `afrikaans_pos.model` も `full` を 10 エポックで使用しています。
 マラーティー語（issue #455）では、UD Marathi-CMUPAN の dev split での差が 0.82 ポイントで、
 `marathi_pos.model` も同じ設定です。
+ポーランド語（issue #464）では、取り分けた UD Polish-PUD のニュースでの差が 0.60 ポイント、NKJP1M-SGJP の取り分けたテキストでの差が
+0.76 ポイントで、`polish_pos.model` も同じ設定です。
 別の特徴量セットで再学習するには、
 `litsea train --pos --stage2-features <set>` をもう一度実行します。ほかに変えるものは
 ありません。

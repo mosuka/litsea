@@ -93,11 +93,13 @@ cargo bench --bench bench -- external_corpus
 | `arabic` | arabic.model | al_ajniha_al_mutakassira.txt |
 | `afrikaans` | afrikaans.model | kampstories.txt |
 | `marathi` | marathi.model | sphut_goshti.txt |
+| `polish` | polish.model | nad_niemnem.txt |
 | `italian-two-stage` | italian_pos.model | le_avventure_di_pinocchio.txt |
 | `hindi-two-stage` | hindi_pos.model | chandrakanta_santati.txt |
 | `arabic-two-stage` | arabic_pos.model | al_ajniha_al_mutakassira.txt |
 | `afrikaans-two-stage` | afrikaans_pos.model | kampstories.txt |
 | `marathi-two-stage` | marathi_pos.model | sphut_goshti.txt |
+| `polish-two-stage` | polish_pos.model | nad_niemnem.txt |
 
 The `*-two-stage` benches were added alongside the [two-stage
 architecture](../algorithm/two-stage-tagging.md) (#147/#169).
@@ -139,6 +141,7 @@ external harness:
 | al_ajniha_al_mutakassira.txt | ~167 KB | The Broken Wings (الأجنحة المتكسرة, Kahlil Gibran, 1912, who died in 1931), ar.wikisource, public domain — the foreword and the ten chapters, 261 paragraphs, one per line, without the titles |
 | kampstories.txt | ~48 KB | Camp Stories (Kampstories, C. Louis Leipoldt, 1924, who died in 1947), Project Gutenberg, public domain — three of the eleven stories, 246 paragraphs, one per line, without the titles |
 | sphut_goshti.txt | ~578 KB | Miscellaneous Stories, part 4 (स्फुट गोष्टी भाग ४ था, Hari Narayan Apte, 1915, who died in 1919), Marathi Wikisource, public domain — six chapters, 196 paragraphs, one per line |
+| nad_niemnem.txt | ~339 KB | On the Niemen (Nad Niemnem, Eliza Orzeszkowa, 1888, who died in 1910), the edition of 1938, whose spelling is that of today, Polish Wikisource, public domain — the six chapters of volume 1, 1,115 paragraphs, one per line |
 
 Numbers are comparable to, but not identical with, the published
 tokenizer-speed-bench figures, for two methodological reasons: Criterion

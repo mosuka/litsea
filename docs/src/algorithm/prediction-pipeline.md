@@ -102,7 +102,7 @@ on earlier boundary decisions:
      instead: at the gap after each one, it takes the units on both sides
      and probes for the three strings, and for a model with `SY4` to `SY7`
      features for those four too, so a gap costs seven string probes.
-   - For Persian, Indonesian, Hebrew, Italian and Arabic, each unit of the sentence, with the
+   - For Persian, Indonesian, Hebrew, Italian, Arabic and Polish, each unit of the sentence, with the
      letters as they are scored, is looked up once in a table that has the `WD1` weights of all
      of its gaps, and each weight is added to its gap. This is a separate
      function too, called only for a model with `WD1` features.

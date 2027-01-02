@@ -60,6 +60,7 @@ sentences=(
   $'arabic\tوقال د. سامي إنه سيكتب لهم رسالة بعد عودته إلى بيته.'
   $'afrikaans\tDs. Botha het nie \'n foto van die Suid-Afrikaanse skool gekry nie.'
   $'marathi\tडॉ. पाटील यांनी काल पुण्यात आई-वडिलांना एक पुस्तक दिले.'
+  $'polish\tKupiłem książkę przed oddziałem banku i chciałbym ją przeczytać.'
 )
 
 # language <TAB> model <TAB> mode <TAB> words <TAB> sentence, where mode is

@@ -20,6 +20,7 @@ mod join;
 mod marathi;
 mod mend;
 mod numbers;
+mod polish;
 mod punctuation;
 mod random;
 mod romanian;

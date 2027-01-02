@@ -100,6 +100,10 @@ The corpora of some bundled models have further steps:
   convert -l marathi`. The corpus has both treebanks three times, and then 21,000 lines of the Marathi Wikipedia
   and 5,000 of Tatoeba that a language model tagged, which are in `resources/train/` (see
   [Marathi](language-support/marathi.md#tagged-text)).
+- The Polish corpus is not a UD treebank: `scripts/corpus/corpus_nkjp.py` gives the words of NKJP1M-SGJP the tags of
+  UD. It passes through `litsea corpus augment`, which adds sentences with verbs with an ending and
+  with words that look like one, changes some of the numbers, and has each paragraph again without its diacritics, and not
+  through `litsea corpus join` (see [Polish](language-support/polish.md#added-sentences)).
 - The Russian corpus has UD Russian-GSD and the short texts of UD
   Russian-Taiga three times, after the books of Taiga.
 - The German corpus leaves out the news of UD German-GSD, and the Romanian one three of the

@@ -111,4 +111,10 @@ enum class Sample(
         "marathi_pos.model",
         "डॉ. पाटील यांनी काल पुण्यात आई-वडिलांना एक पुस्तक दिले.",
     ),
+    POLISH(
+        "Polski",
+        "pl",
+        "polish_pos.model",
+        "Kupiłem książkę przed oddziałem banku i chciałbym ją przeczytać.",
+    ),
 }

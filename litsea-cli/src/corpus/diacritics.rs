@@ -7,7 +7,9 @@
 //! trained on both forms of each sentence 93.9% (issue #466). Rewriting some of
 //! the sentences instead costs accuracy on the text with diacritics. For Czech
 //! (`prilis zlutoucky kun` for `příliš žluťoučký kůň`), the same made it 94.2%
-//! instead of 78.6% on the news of UD Czech-PUD (issue #430).
+//! instead of 78.6% on the news of UD Czech-PUD (issue #430), and for Polish
+//! (`zolc` for `żółć`) 95.8% instead of 82.5% on those of UD Polish-PUD (issue
+//! #464).
 
 use super::{Line, Token};
 
@@ -67,18 +69,48 @@ pub(super) const CZECH: &Letters = &[
     ('Ž', 'Z'),
 ];
 
+/// The letters of Polish.
+pub(super) const POLISH: &Letters = &[
+    ('ą', 'a'),
+    ('ć', 'c'),
+    ('ę', 'e'),
+    ('ł', 'l'),
+    ('ń', 'n'),
+    ('ó', 'o'),
+    ('ś', 's'),
+    ('ź', 'z'),
+    ('ż', 'z'),
+    ('Ą', 'A'),
+    ('Ć', 'C'),
+    ('Ę', 'E'),
+    ('Ł', 'L'),
+    ('Ń', 'N'),
+    ('Ó', 'O'),
+    ('Ś', 'S'),
+    ('Ź', 'Z'),
+    ('Ż', 'Z'),
+];
+
+/// Returns a word as it is typed without its diacritics.
+pub(super) fn plain(word: &str, letters: &Letters) -> String {
+    word.chars()
+        .map(|letter| {
+            letters.iter().find(|(from, _)| *from == letter).map_or(letter, |(_, to)| *to)
+        })
+        .collect()
+}
+
 /// Returns a line without its diacritics, or `None` if it has none.
 ///
 /// # Arguments
 /// * `line` - The line. The tags stay as they are.
 /// * `letters` - The letters to replace.
 pub(super) fn strip<'a>(line: &Line<'a>, letters: &Letters) -> Option<Line<'a>> {
-    let plain = |c: char| letters.iter().find(|(from, _)| *from == c).map_or(c, |(_, to)| *to);
     let mut changed = false;
     let tokens = line
         .iter()
         .map(|token| {
-            let word: String = token.word.chars().map(plain).collect();
+            let word = plain(&token.word, letters);
             if word == token.word {
                 return token.clone();
             }
@@ -117,5 +149,13 @@ mod tests {
             Some("acdeeinorstuuyzACDEEINORSTUUYZ".to_string())
         );
         assert_eq!(stripped("ä\tľ"), None);
+
+        let stripped = |words: &str| strip(&line(words), POLISH).map(|line| text(&line));
+        assert_eq!(
+            stripped("zrobił/VERB\tem/AUX\t \tżółć/NOUN"),
+            Some("zrobil/VERB\tem/AUX\t \tzolc/NOUN".to_string())
+        );
+        assert_eq!(stripped("ąćęłńóśźżĄĆĘŁŃÓŚŹŻ"), Some("acelnoszzACELNOSZZ".to_string()));
+        assert_eq!(stripped("š\tü"), None);
     }
 }

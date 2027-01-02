@@ -207,6 +207,11 @@ sentences of the Marathi Wikipedia and of Tatoeba. Its gold file is the test spl
 [Marathi](../language-support/marathi.md#pre-trained-models)). Convert Marathi gold data with `litsea corpus
 convert -l marathi`, as the training data were.
 
+Polish uses the same protocol too, and is trained on NKJP1M-SGJP, which is not a UD treebank. Its gold file has the
+500 sentences of UD Polish-PUD that are from Wikipedia: `polish.model` scores 99.87% Word F1 on it (see
+[Polish](../language-support/polish.md#pre-trained-models)). Convert gold data of UD Polish-PUD with `litsea corpus
+convert -l polish`, which gives the numbers the tag that they have in the training data.
+
 Classical Chinese is scored per sentence here. Its test split shares its
 works with the train split, so the score is that of works the model has
 seen; on works held out of training, `classical_chinese.model` scores

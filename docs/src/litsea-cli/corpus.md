@@ -30,7 +30,7 @@ UPOS tag, so the corpus trains both kinds of model.
 |--------|-------------|---------|
 | `--format <FORMAT>` | What separates the words: `tsv` (tabs, with a word `" "` for every space of the text) or `space` (the spaces of the text are lost) | `tsv` |
 | `--paragraphs` | Write one paragraph per line instead of one sentence. A paragraph starts at a `# newpar` or `# newdoc` comment | |
-| `-l`, `--language <LANGUAGE>` | Cut the words of a treebank of this language in one way, `turkish`, `romanian`, `italian`, `hindi` or `arabic`, put the spaces of its text in their places, `czech`, or give its words the tags that UD means for them, `afrikaans`, or do all three, `marathi`. Any other language is an error, since its treebanks need no option (see below) | |
+| `-l`, `--language <LANGUAGE>` | Cut the words of a treebank of this language in one way, `turkish`, `romanian`, `italian`, `hindi` or `arabic`, put the spaces of its text in their places, `czech`, or give its words the tags that UD means for them, `afrikaans`, or those of the training data, `polish`, or do all three, `marathi`. Any other language is an error, since its treebanks need no option (see below) | |
 
 For a treebank with this sentence:
 
@@ -114,6 +114,9 @@ some places, and other tags for small words than UD Marathi-UFAL. With `-l marat
 places, the words are cut in one way, and both treebanks have the same tags. A sentence with a word that is
 tagged as a mark is left out (see [Marathi](../language-support/marathi.md#the-tags-of-the-treebanks)).
 
+UD Polish-PUD has `ADJ` for the number of a year or a day (`w 1998 roku`). With `-l polish`, every number in
+digits is `NUM`, as in the training data of the Polish models (see [Polish](../language-support/polish.md#tags)).
+
 ## corpus augment
 
 ```sh
@@ -139,6 +142,7 @@ language has and its treebanks do not:
 | `dutch` | 50% | | Titles and other abbreviations (`dr.`, `bijv.`), some only before a number (`blz.`, `okt.`); a unit or a short name at the end (`300 m.`, `World Cup.`), a capital letter before a comma (`Karel V,`) |
 | `czech` | 50% | | Abbreviations, titles and units (`např.`, `Dr.`, `km/h`), initials, names with digits (`F1`), numbers before an adjective (`53letý`), ranges and scores, words in quotation marks and others, 5,040 in all; each sentence again without diacritics |
 | `italian` | 60% | | Titles and other abbreviations (`dott.`, `ecc.`, `a.C.`), some only before a number (`n.`, `art.`), initials; pronouns after a verb (`farlo`, `andarsene`, `Guardami`) and words that only look like that (`carne`), amounts and units (`€ 5`, `50 km/h`), compounds with a hyphen, a Roman numeral or a letter at the end; a short name at the end. Some numbers are changed (see below) |
+| `polish` | 10%, with no-break spaces only | | Verbs with an ending (`usiadłem`) and words that only look like one (`oddziałem`), names, acronyms and other words with a hyphen (`Kowalska-Nowak`, `F-16`), units with a small digit (`km²`), years of an era (`44 r. p.n.e.`), words of other scripts (`Сергей`), lines in capital letters; each line again without diacritics. Some numbers are changed (see below) |
 
 These are the amounts that the bundled models are trained with. For any other
 language there is nothing to do, and the command is an error.
@@ -166,20 +170,22 @@ decimals, a percent sign or a period before the thousands, or become a range, a 
 date (see [Turkish](../language-support/turkish.md#abbreviations-ordinals-and-numbers)). In 0.4 of
 their places, Italian ones get decimals or a period before the thousands, or become a range, a
 fraction or a time (see
-[Italian](../language-support/italian.md#abbreviations-and-other-added-sentences)).
+[Italian](../language-support/italian.md#abbreviations-and-other-added-sentences)), and Polish ones get
+decimals or a space before the thousands, or become a range, a time or a date (see
+[Polish](../language-support/polish.md#hyphens-units-years-other-scripts-and-numbers)).
 
 | Option | Description | Default |
 |--------|-------------|---------|
 | `-l`, `--language <LANGUAGE>` | Language of the corpus (required) | |
 | `--no-mend` | Do not mend the text: for text other than that of UD German-GSD, UD Indonesian-GSD and UD Czech-CAC, and to leave ranges of numbers as they are (German, Indonesian, Hebrew, Czech) | |
-| `--typeset <SHARE>` | Share of the sentences to rewrite as typeset text, in `0.0..=1.0` (French, Spanish, Russian, German, Indonesian, Dutch, Czech, Italian) | `0.5`; `0.6` for Italian |
-| `--style <STYLE>` | Rewrite them all in this style, instead of each in a random one: `curly`, `nbsp`, `nnbsp` or `tight` for French, `curly`, `angle` or `thin` for Spanish, `angle`, `nbsp`, `straight`, `curly` or `low` for Russian, `low`, `nbsp`, `angle`, `straight` or `swiss` for German, `percent` for Indonesian, `curly`, `single`, `low` or `comma` for Dutch, `low`, `nbsp`, `angle`, `single` or `curly` for Czech, and `curly`, `angle` or `accents` for Italian. `tight`, `swiss` and, for Russian, `curly` and `low` are used only if they are named | |
+| `--typeset <SHARE>` | Share of the sentences to rewrite as typeset text, in `0.0..=1.0` (French, Spanish, Russian, German, Indonesian, Dutch, Czech, Italian, Polish) | `0.5`; `0.6` for Italian; `0.1` for Polish |
+| `--style <STYLE>` | Rewrite them all in this style, instead of each in a random one: `curly`, `nbsp`, `nnbsp` or `tight` for French, `curly`, `angle` or `thin` for Spanish, `angle`, `nbsp`, `straight`, `curly` or `low` for Russian, `low`, `nbsp`, `angle`, `straight` or `swiss` for German, `percent` for Indonesian, `curly`, `single`, `low` or `comma` for Dutch, `low`, `nbsp`, `angle`, `single` or `curly` for Czech, `curly`, `angle` or `accents` for Italian, and `nbsp` for Polish. `tight`, `swiss` and, for Russian, `curly` and `low` are used only if they are named | |
 | `--punctuation <SHARE>` | Share of the sentences to attach the punctuation in, in `0.0..=1.0` (Vietnamese) | `0.25` |
 | `--abbreviations <N>` | Sentences to add for each abbreviation; as many more show the end of a sentence after a word like it, if the corpus has one. `0` adds none | `10`; `20` for Russian, German, Turkish and Italian; `40` for Romanian |
-| `--attached-words <N>` | Sentences to add for each kind of attached word, such as the `ku` of `rumahku` (Indonesian), the `-a` of `3-a` (Romanian) and the period of `300 m.` (Romanian, Dutch), and, for Czech, for each abbreviation, with 78 times as many for the other forms. For Italian, 99 times as many for verbs with pronouns, amounts and the other forms, and a third as many for each word that only looks like a verb with a pronoun. The corpus must have tags. `0` adds none | `60`; `200` for Romanian; `600` for Dutch; `40` for Czech; `20` for Italian |
+| `--attached-words <N>` | Sentences to add for each kind of attached word, such as the `ku` of `rumahku` (Indonesian), the `-a` of `3-a` (Romanian) and the period of `300 m.` (Romanian, Dutch), and, for Czech, for each abbreviation, with 78 times as many for the other forms. For Italian, 99 times as many for verbs with pronouns, amounts and the other forms, and a third as many for each word that only looks like a verb with a pronoun. For Polish, this is the number for each word that an ending is attached to (`żebyś`), half as many have each verb in the past tense with each ending, twice as many each noun that looks like one, 8 times as many each verb in the present tense that does, and 12 to 100 times as many a hyphen, a unit, an era, letters of another script or capital letters. The corpus must have tags. `0` adds none | `60`; `200` for Romanian; `600` for Dutch; `40` for Czech; `20` for Italian; `4` for Polish |
 | `--short-names <N>` | Sentences to add that end with a name of two or three letters (`World Cup.`), half of them of each length, to balance the abbreviations, whose period stays (English, Spanish, Portuguese, German, Indonesian, Italian). `0` adds none | `600`; `300` for English and Italian; `1200` for German |
-| `--without-diacritics <SHARE>` | Share of the sentences to add again without their diacritics (`facut` for `făcut`), in `0.0..=1.0` (Romanian, Czech). `0` adds none | `1` |
-| `--numbers <SHARE>` | Share of the integers to write with a decimal point, with a mark before the thousands or as a range, in Turkish also as a percentage, a time or a date, and in Italian also as a fraction or a time, in `0.0..=1.0` (Hebrew, Turkish, Italian) | `0.25`; `0.5` for Turkish; `0.4` for Italian |
+| `--without-diacritics <SHARE>` | Share of the sentences to add again without their diacritics (`facut` for `făcut`), in `0.0..=1.0` (Romanian, Czech, Polish). `0` adds none | `1` |
+| `--numbers <SHARE>` | Share of the integers to write with a decimal point, with a mark before the thousands or as a range, in Turkish also as a percentage, a time or a date, in Italian also as a fraction or a time, and in Polish also as a time or a date, in `0.0..=1.0` (Hebrew, Turkish, Italian, Polish) | `0.25`; `0.5` for Turkish; `0.4` for Italian and Polish |
 | `--seed <N>` | Seed of the random choices. The same seed gives the same corpus | `0` |
 
 What the styles write is in [French](../language-support/french.md#typography),
@@ -188,15 +194,17 @@ What the styles write is in [French](../language-support/french.md#typography),
 [German](../language-support/german.md#typography),
 [Indonesian](../language-support/indonesian.md#percent-signs),
 [Dutch](../language-support/dutch.md#typography),
-[Czech](../language-support/czech.md#typography) and
-[Italian](../language-support/italian.md#typography), what attaching
+[Czech](../language-support/czech.md#typography),
+[Italian](../language-support/italian.md#typography) and
+[Polish](../language-support/polish.md#hyphens-units-years-other-scripts-and-numbers), what attaching
 punctuation does in [Vietnamese](../language-support/vietnamese.md#punctuation),
 and what the attached words are in
 [Indonesian](../language-support/indonesian.md#words-that-meet-without-a-space),
 [Romanian](../language-support/romanian.md#abbreviations-ordinals-and-periods),
 [Dutch](../language-support/dutch.md#abbreviations-and-the-ends-of-sentences),
-[Czech](../language-support/czech.md#abbreviations-and-other-added-sentences) and
-[Italian](../language-support/italian.md#abbreviations-and-other-added-sentences).
+[Czech](../language-support/czech.md#abbreviations-and-other-added-sentences),
+[Italian](../language-support/italian.md#abbreviations-and-other-added-sentences) and
+[Polish](../language-support/polish.md#added-sentences).
 [Preparing a
 Corpus](../training-guide/preparing-corpus.md#several-sentences-per-line) says
 why abbreviations are needed.
@@ -204,8 +212,8 @@ why abbreviations are needed.
 To score a model on typeset text, rewrite the whole gold corpus in one style, and
 add no sentences to it. That takes `--abbreviations 0`, and also `--short-names 0`
 for Spanish and German, `--attached-words 0` for Dutch, and both for Indonesian. For Czech, it takes
-`--attached-words 0 --without-diacritics 0`, and for Italian `--abbreviations 0 --short-names 0
---attached-words 0 --numbers 0`:
+`--attached-words 0 --without-diacritics 0`, for Italian `--abbreviations 0 --short-names 0
+--attached-words 0 --numbers 0`, and for Polish `--attached-words 0 --numbers 0 --without-diacritics 0`:
 
 ```sh
 litsea corpus augment -l french --typeset 1 --style nnbsp --abbreviations 0 gold.tsv typeset.tsv

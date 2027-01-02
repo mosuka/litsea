@@ -343,6 +343,24 @@
   `mr-ufal`. The `external_corpus` and `segment_into` benches run both models on
   `resources/sphut_goshti.txt` (Hari Narayan Apte, ~578 KB, Marathi Wikisource).
 
+- Polish (#464): `Language::Polish` (`polish`, `pl`) in the library, the CLI, the C API and the ten
+  bindings (`LITSEA_LANGUAGE_POLISH` = 28 in C, `Language.POLISH` in Python and Java), with the
+  character types of French, `TW` and `WD1`. The ending of a verb is a word: `zrobiłem` is `zrobił` and
+  `em`. The models are trained on NKJP1M-SGJP (CC BY 4.0), 3,889 samples of the National Corpus of
+  Polish that were tagged by hand, without 194 of them. Its text is not in the repository:
+  `scripts/corpus/download_nkjp.sh` fetches it, and `scripts/corpus/corpus_nkjp.py` gives its words the
+  tags of UD. `litsea corpus augment --language polish` adds sentences with verbs with an ending and
+  with words that look like one (`oddziałem`), words with a hyphen, units and lines in capital letters,
+  writes some numbers in other forms, and adds each paragraph again without its diacritics. With the added
+  sentences, the words of the Polish Wikipedia that are cut wrongly fell from 474 to 313 in 1.7 million,
+  and 99.8% of the verbs in `-ście` are cut instead of 51.5%. `models/polish.model`
+  (982 KB, not pruned) scores word F1 99.87% on the 500 Wikipedia sentences of UD
+  Polish-PUD, which are in `resources/eval`, and `models/polish_pos.model` (17.2 MB, `full`) tagged
+  word F1 95.81%. Unlike those of the other languages with spaces between words, `polish.model` is
+  not tag-free: without the features of the boundaries before, it cut on one side of a hyphen only.
+  `scripts/corpus/download_udtreebank.sh` takes `pl`. The `external_corpus` and `segment_into` benches
+  run both models on `resources/nad_niemnem.txt` (Eliza Orzeszkowa, ~339 KB, Polish Wikisource).
+
 - The feature templates `KW1` and `KW2` (#442), which Hebrew, Turkish and Arabic use: they read
   whether the parts of a run of letters are words that the model knows. A
   segmentation model of such a language has the words of its training corpus in a
@@ -359,13 +377,15 @@
     that is not CoNLL-U, and does not write over a treebank. With `--language
     turkish`, `romanian`, `italian`, `hindi` or `arabic`, it cuts the words of these treebanks in
     one way (#476, #466, #446, #539, #540), with `czech` it puts the spaces of UD Czech-CAC in their places (#430),
-    with `afrikaans` it corrects the tags of UD Afrikaans-AfriBooms (#422), and with `marathi` it does
-    all three for the two treebanks of Marathi (#455)
+    with `afrikaans` it corrects the tags of UD Afrikaans-AfriBooms (#422), with `polish` it gives the
+    numbers of UD Polish-PUD the tag of the training data (#464), and with `marathi` it does all three
+    for the two treebanks of Marathi (#455)
   - `augment` makes the corpus of a language written with spaces more like
     real text: it attaches the punctuation of tokenized text (Vietnamese),
     rewrites sentences as typeset text (French, Spanish, Russian, German,
-    Indonesian, Dutch, Czech, Italian), changes some numbers (Hebrew, Turkish, Italian) or writes those that are
-    missing (Czech), adds the sentences again without diacritics (Romanian, Czech), and
+    Indonesian, Dutch, Czech, Italian, Polish), changes some numbers (Hebrew, Turkish, Italian, Polish) or
+    writes those that are missing (Czech), adds the sentences again without diacritics (Romanian, Czech,
+    Polish), and
     adds sentences from which a model learns
     common titles (`Prof.`, `Sra.`), initials and other abbreviations (#501)
   - `join` puts some sentences into one line, for training, or for scoring a

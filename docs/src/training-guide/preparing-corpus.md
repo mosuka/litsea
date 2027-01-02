@@ -18,7 +18,8 @@ make a corpus of the data that is not a UD treebank:
 | `download_sadilar.sh`, `corpus_sadilar.py` | Fetch the Afrikaans corpus of the SADiLaR-IV project, which trains the tagger of the next script, and give its words UPOS tags |
 | `corpus_afrikaans.py` | Chooses sentences of the Afrikaans Wikipedia and of Tatoeba, and tags them with a language model |
 | `corpus_marathi.py` | Chooses sentences of the Marathi Wikipedia and of Tatoeba, and tags them with a language model |
-| `wikipedia.py` | What the scripts for Hindi, Arabic, Afrikaans and Marathi share: reading a dump of a Wikipedia, choosing sentences and training a tagger |
+| `download_nkjp.sh`, `corpus_nkjp.py` | Fetch NKJP1M-SGJP (Polish) and make a corpus of it, with the tags of UD |
+| `wikipedia.py` | What the scripts for Hindi, Arabic, Afrikaans and Marathi share: reading a dump of a Wikipedia, choosing sentences and training a tagger; `corpus_nkjp.py` finds contact data with it, too |
 | `split_sentences.sh` | Splits text into sentences |
 
 No script changes the corpus of a language before the training:
@@ -66,18 +67,20 @@ Litsea uses UD Treebanks as the data source for both word segmentation and POS t
 Lao has no UD treebank of this kind; its models are trained on
 HVULao_NLP instead (see [A Data Set That Is Not a UD
 Treebank](#a-data-set-that-is-not-a-ud-treebank)).
+The UD treebanks of modern Polish are small or allow no commercial use; its models are trained on
+NKJP1M-SGJP (see the same section).
 Classical Tibetan has none either; its models are trained on the corpus of
 the project Tibetan in Digital Communication (see the same section).
 
 ### Step 1: Download a UD Treebank
 
-Use `scripts/corpus/download_udtreebank.sh` to download a UD Treebank. It prints the path to the training CoNLL-U file to stdout (for `yue`, `de-pud`, `id-pud`, `tr-pud`, `cs-pud`, `it-pud`, `hi` and `ar`, whose treebanks have only a test split, the path to the test file):
+Use `scripts/corpus/download_udtreebank.sh` to download a UD Treebank. It prints the path to the training CoNLL-U file to stdout (for `yue`, `de-pud`, `id-pud`, `tr-pud`, `cs-pud`, `it-pud`, `hi`, `ar` and `pl`, whose treebanks have only a test split, the path to the test file):
 
 ```sh
 conllu_file=$(bash scripts/corpus/download_udtreebank.sh -l ja -o /tmp)
 ```
 
-Supported languages: `ja` (Japanese, default), `ko` (Korean), `zh` (Chinese, UD Chinese-GSD), `zh-hans` (Chinese, UD Chinese-GSDSimp), `en` (English), `th` (Thai, UD Thai-TUD), `lzh` (Classical Chinese, UD Classical_Chinese-Kyoto), `vi` (Vietnamese, UD Vietnamese-VTB), `yue` (Cantonese, UD Cantonese-HK), `fr` (French, UD French-GSD), `fr-parisstories` (French, UD French-ParisStories), `fr-rhapsodie` (French, UD French-Rhapsodie), `es` (Spanish, UD Spanish-AnCora), `es-gsd` (Spanish, UD Spanish-GSD), `pt` (Portuguese, UD Portuguese-Porttinari), `pt-bosque` (Portuguese, UD Portuguese-Bosque), `pt-petrogold` (Portuguese, UD Portuguese-PetroGold), `pt-portjur` (Portuguese, UD Portuguese-PortJur), `pt-dantestocks` (Portuguese, UD Portuguese-DANTEStocks), `pt-alienista` (Portuguese, UD Portuguese-Alienista), `ru` (Russian, UD Russian-GSD), `ru-taiga` (Russian, UD Russian-Taiga, whose train split is in five files, `train-a` to `train-e`: the path printed is that of the first), `de` (German, UD German-GSD), `de-pud` (German, UD German-PUD, whose only split is a test split), `fa` (Persian, UD Persian-PerDT), `id` (Indonesian, UD Indonesian-GSD), `id-csui` (Indonesian, UD Indonesian-CSUI), `id-pud` (Indonesian, UD Indonesian-PUD, whose only split is a test split), `he` (Hebrew, UD Hebrew-IAHLTwiki), `he-knesset` (Hebrew, UD Hebrew-IAHLTknesset), `tr` (Turkish, UD Turkish-BOUN), `tr-framenet` (Turkish, UD Turkish-FrameNet), `tr-tourism` (Turkish, UD Turkish-Tourism), `tr-pud` (Turkish, UD Turkish-PUD, whose only split is a test split), `ro` (Romanian, UD Romanian-RRT), `ro-simonero` (Romanian, UD Romanian-SiMoNERo), `nl` (Dutch, UD Dutch-LassySmall), `nl-alpino` (Dutch, UD Dutch-Alpino), `cs` (Czech, UD Czech-CAC), `cs-pud` (Czech, UD Czech-PUD, whose only split is a test split), `it` (Italian, UD Italian-TWITTIRO), `it-markit` (Italian, UD Italian-MarkIT), `it-parlamint` (Italian, UD Italian-ParlaMint), `it-pud` (Italian, UD Italian-PUD, whose only split is a test split), `hi` (Hindi, UD Hindi-PUD, whose only split is a test split), `ar` (Arabic, UD Arabic-PUD, whose only split is a test split), `af` (Afrikaans, UD Afrikaans-AfriBooms), `mr` (Marathi, UD Marathi-CMUPAN), `mr-ufal` (Marathi, UD Marathi-UFAL). Without `-l`, the `LANG_CODE` environment variable, when set, replaces the `ja` default. Use `-o` to specify the output directory (default: current directory).
+Supported languages: `ja` (Japanese, default), `ko` (Korean), `zh` (Chinese, UD Chinese-GSD), `zh-hans` (Chinese, UD Chinese-GSDSimp), `en` (English), `th` (Thai, UD Thai-TUD), `lzh` (Classical Chinese, UD Classical_Chinese-Kyoto), `vi` (Vietnamese, UD Vietnamese-VTB), `yue` (Cantonese, UD Cantonese-HK), `fr` (French, UD French-GSD), `fr-parisstories` (French, UD French-ParisStories), `fr-rhapsodie` (French, UD French-Rhapsodie), `es` (Spanish, UD Spanish-AnCora), `es-gsd` (Spanish, UD Spanish-GSD), `pt` (Portuguese, UD Portuguese-Porttinari), `pt-bosque` (Portuguese, UD Portuguese-Bosque), `pt-petrogold` (Portuguese, UD Portuguese-PetroGold), `pt-portjur` (Portuguese, UD Portuguese-PortJur), `pt-dantestocks` (Portuguese, UD Portuguese-DANTEStocks), `pt-alienista` (Portuguese, UD Portuguese-Alienista), `ru` (Russian, UD Russian-GSD), `ru-taiga` (Russian, UD Russian-Taiga, whose train split is in five files, `train-a` to `train-e`: the path printed is that of the first), `de` (German, UD German-GSD), `de-pud` (German, UD German-PUD, whose only split is a test split), `fa` (Persian, UD Persian-PerDT), `id` (Indonesian, UD Indonesian-GSD), `id-csui` (Indonesian, UD Indonesian-CSUI), `id-pud` (Indonesian, UD Indonesian-PUD, whose only split is a test split), `he` (Hebrew, UD Hebrew-IAHLTwiki), `he-knesset` (Hebrew, UD Hebrew-IAHLTknesset), `tr` (Turkish, UD Turkish-BOUN), `tr-framenet` (Turkish, UD Turkish-FrameNet), `tr-tourism` (Turkish, UD Turkish-Tourism), `tr-pud` (Turkish, UD Turkish-PUD, whose only split is a test split), `ro` (Romanian, UD Romanian-RRT), `ro-simonero` (Romanian, UD Romanian-SiMoNERo), `nl` (Dutch, UD Dutch-LassySmall), `nl-alpino` (Dutch, UD Dutch-Alpino), `cs` (Czech, UD Czech-CAC), `cs-pud` (Czech, UD Czech-PUD, whose only split is a test split), `it` (Italian, UD Italian-TWITTIRO), `it-markit` (Italian, UD Italian-MarkIT), `it-parlamint` (Italian, UD Italian-ParlaMint), `it-pud` (Italian, UD Italian-PUD, whose only split is a test split), `hi` (Hindi, UD Hindi-PUD, whose only split is a test split), `ar` (Arabic, UD Arabic-PUD, whose only split is a test split), `af` (Afrikaans, UD Afrikaans-AfriBooms), `mr` (Marathi, UD Marathi-CMUPAN), `mr-ufal` (Marathi, UD Marathi-UFAL), `pl` (Polish, UD Polish-PUD, whose only split is a test split). Without `-l`, the `LANG_CODE` environment variable, when set, replaces the `ja` default. Use `-o` to specify the output directory (default: current directory).
 
 The script clones UD release r2.19 of the treebank, the release that the bundled models and the gold files in `resources/eval/` were built from. A treebank's default branch moves on with each release, and releases differ: r2.18, for example, tags three words of the Korean-GSD test split differently, so the Korean gold file built from it does not match the one in `resources/eval/`. Use `-r` to clone another release tag, such as `-r r2.18`. If the treebank directory already exists in the output directory, the script reuses it only when it is a checkout of that release; otherwise it stops with an error and leaves the directory as it is. Remove the directory or pass another `-o` to download the release.
 
@@ -134,8 +137,8 @@ The words are separated by spaces, as above, or by tabs. A corpus separated
 by spaces loses the spacing of the text: the words are put next to each other
 for training. For
 Korean, English, French, Spanish, Portuguese, Russian, German, Persian,
-Indonesian, Hebrew, Turkish, Romanian, Dutch, Czech, Italian, Hindi, Arabic, Afrikaans and Marathi this loses the strongest boundary signal (Korean's
-inter-eojeol space, the inter-word space of the other eighteen),
+Indonesian, Hebrew, Turkish, Romanian, Dutch, Czech, Italian, Hindi, Arabic, Afrikaans, Marathi and Polish this loses the strongest boundary signal (Korean's
+inter-eojeol space, the inter-word space of the other nineteen),
 for Thai the spaces between phrases (11.3% of the word boundaries in the UD
 Thai-TUD train split), and for Vietnamese the spaces between syllables,
 which are inside words as well as between them (it would split `sinh viên`
@@ -207,10 +210,14 @@ UD Marathi-CMUPAN and UD Marathi-UFAL tag small words in two ways, and CMUPAN ha
 `-l marathi` brings both to one form. See issue #455 and
 [Marathi](../language-support/marathi.md#the-tags-of-the-treebanks).
 
+UD Polish-PUD cuts its words in one way. It gives the number of a year or a day another tag than the training data
+of the Polish models, and `-l polish` brings it to theirs. See issue #464 and
+[Polish](../language-support/polish.md#tags).
+
 ## What Treebanks Do Not Show
 
 A model knows only what its training corpus shows, and the text of a treebank
-differs from the text a model will see. For thirteen languages written with
+differs from the text a model will see. For fifteen languages written with
 spaces, [`litsea corpus augment`](../litsea-cli/corpus.md#corpus-augment)
 rewrites some of the sentences and, for all but Hebrew, adds others:
 
@@ -475,6 +482,8 @@ numbers below do not include them (see
 [Italian](../language-support/italian.md#abbreviations-and-other-added-sentences)). The Persian
 ones (issue #463), the Hebrew ones (issue #442), the Hindi ones (issue #539), the Arabic ones
 (issue #540), the Afrikaans ones (issue #422) and the Marathi ones (issue #455) are trained on a joined corpus without added sentences.
+The Polish ones (issue #464) are trained on a corpus with added sentences that is not joined, since each of its lines
+is a paragraph already.
 
 Word F1 of segmentation models on the test splits, trained without and
 with the two steps (Korean with joining alone), as measured in issue #501; the
@@ -624,6 +633,17 @@ repository. `scripts/corpus/corpus_afrikaans.py` made the files. See
 The Marathi models are trained on both treebanks and on `resources/train/marathi_wikipedia.tsv` and
 `marathi_tatoeba.tsv` (issue #455). `scripts/corpus/corpus_marathi.py` made these files. See
 [Marathi](../language-support/marathi.md#tagged-text).
+
+The Polish models are trained on [NKJP1M-SGJP](https://zil.ipipan.waw.pl/NKJP1M-SGJP) (issue #464), a corpus tagged
+by hand with a tag set of its own. `scripts/corpus/corpus_nkjp.py` turns the tags into those of UD and leaves out
+paragraphs with a missing space or contact data. One text of 20 goes to the file of `--test`:
+
+```sh
+nkjp=$(bash scripts/corpus/download_nkjp.sh -o /tmp)
+python3 scripts/corpus/corpus_nkjp.py --test polish_test.tsv "$nkjp" polish_corpus.tsv
+```
+
+See [Polish](../language-support/polish.md#tags).
 
 ## Corpus from Wikipedia Dump
 

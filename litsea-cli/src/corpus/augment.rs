@@ -15,6 +15,7 @@ use super::diacritics::{self, Letters};
 use super::italian;
 use super::mend::{self, Mend};
 use super::numbers::{self, Forms};
+use super::polish;
 use super::punctuation;
 use super::random::Random;
 use super::short_names;
@@ -156,6 +157,15 @@ fn recipe(language: Language) -> Option<Recipe> {
             short_names = Some((300, &[Upos::PROPN]));
             (None, Some((0.6, typeset::ITALIAN)), Some((20, abbreviations::ITALIAN)))
         }
+        // With 1,000 instead of 400 words of each kind with a hyphen, the
+        // segmentation models cut no fewer words wrongly in the Polish Wikipedia
+        // (issue #464).
+        Language::Polish => {
+            numbers = Some((0.4, &numbers::POLISH));
+            attached = Some((4, polish::additions));
+            diacritics = Some((1.0, diacritics::POLISH));
+            (None, Some((0.1, typeset::POLISH)), None)
+        }
         _ => return None,
     };
     Some(Recipe {
@@ -201,14 +211,14 @@ fn parse_language(text: &str) -> Result<Language, String> {
         - Ranges of numbers: three words each, as the treebank has most of them (Hebrew).\n\
         - Typeset text: apostrophes, quotation marks, dashes, percent signs and no-break spaces, \
         in some of the sentences (French, Spanish, Russian, German, Indonesian, Dutch, Czech, \
-        Italian), and an apostrophe for the accent of a last letter (Italian).\n\
+        Italian, Polish), and an apostrophe for the accent of a last letter (Italian).\n\
         - Numbers with decimals or with a mark before the thousands, and ranges, in place of some \
-        of the integers (Hebrew, Turkish, Italian), times (Turkish, Italian), fractions (Italian), \
-        and percentages and dates (Turkish).\n\
+        of the integers (Hebrew, Turkish, Italian, Polish), times (Turkish, Italian, Polish), \
+        fractions (Italian), percentages (Turkish) and dates (Turkish, Polish).\n\
         - Punctuation next to the words, in some of the sentences of a treebank that has spaces \
         around it (Vietnamese).\n\
         - Titles, initials and other abbreviations with a period, in sentences made from those of \
-        the corpus (all of the languages but Hebrew and Czech).\n\
+        the corpus (all of the languages but Hebrew, Czech and Polish).\n\
         - Words attached to others, and more that the treebank does not have, in sentences made from \
         those of the corpus: pronouns \
         and particles (Indonesian), the article of ordinals in digits, the pronoun that a \
@@ -217,10 +227,13 @@ fn parse_language(text: &str) -> Result<Language, String> {
         (Dutch); abbreviations, titles, initials, units, ranges, scores and words in quotation \
         marks (Czech); pronouns after a verb, words that look like a verb with a pronoun, \
         amounts, scores, compounds with a hyphen, and a Roman numeral or a letter at the end \
-        (Italian).\n\
+        (Italian); verbs with an ending and words that look like one, names and compounds with a \
+        hyphen, units with a small digit, years of an era, words of other scripts and lines in \
+        capital letters (Polish).\n\
         - Names of two or three letters at the end of a sentence, whose period would otherwise be taken \
         for that of an abbreviation (English, Spanish, Portuguese, German, Indonesian, Italian).\n\
-        - The sentences again without diacritics, as they are often typed (Romanian, Czech).\n\n\
+        - The sentences again without diacritics, as they are often typed (Romanian, Czech, \
+        Polish).\n\n\
         Without options, the amounts are those of the bundled models. The corpus must be separated \
         by tabs, as `litsea corpus convert` writes it."
 )]
@@ -238,7 +251,7 @@ pub(super) struct AugmentArgs {
     no_mend: bool,
 
     /// Share of the sentences to rewrite as typeset text, in 0.0..=1.0
-    /// [default: 0.5, and 0.6 for Italian]
+    /// [default: 0.5, 0.6 for Italian, and 0.1 for Polish]
     #[arg(long, value_name = "SHARE", value_parser = parse_fraction)]
     typeset: Option<f64>,
 
@@ -247,13 +260,13 @@ pub(super) struct AugmentArgs {
     /// Spanish; angle, nbsp, straight, curly or low for Russian; low, nbsp,
     /// angle, straight or swiss for German; percent for Indonesian; curly,
     /// single, low or comma for Dutch; low, nbsp, angle, single or curly for
-    /// Czech; curly, angle or accents for Italian
+    /// Czech; curly, angle or accents for Italian; nbsp for Polish
     #[arg(long)]
     style: Option<String>,
 
     /// Share of the integers to write in another form, such as with decimals or
-    /// as a range, in 0.0..=1.0 (Hebrew, Turkish, Italian) [default: 0.25, 0.5
-    /// for Turkish, and 0.4 for Italian]
+    /// as a range, in 0.0..=1.0 (Hebrew, Turkish, Italian, Polish) [default:
+    /// 0.25, 0.5 for Turkish, and 0.4 for Italian and Polish]
     #[arg(long, value_name = "SHARE", value_parser = parse_fraction)]
     numbers: Option<f64>,
 
@@ -273,8 +286,13 @@ pub(super) struct AugmentArgs {
     /// `rumahku` (Indonesian), the `-a` of `3-a` (Romanian), the period of
     /// `300 m.` (Dutch) and each abbreviation (Czech). For Italian, there are 99
     /// times as many in all, and a third as many for each word that only looks
-    /// like a verb with a pronoun. The corpus must have tags [default: 60, 200
-    /// for Romanian, 600 for Dutch, 40 for Czech, and 20 for Italian]
+    /// like a verb with a pronoun. For Polish, this is the number for each word
+    /// that an ending is attached to (`żebyś`), half as many have each verb in
+    /// the past tense with each ending, twice as many each noun that looks
+    /// like one, 8 times as many each verb in the present tense that does, and
+    /// 12 to 100 times as many a hyphen, a unit, an era, letters of another
+    /// script or capital letters. The corpus must have tags [default: 60, 200 for Romanian, 600 for Dutch, 40 for Czech, 20
+    /// for Italian, and 4 for Polish]
     #[arg(long, value_name = "N")]
     attached_words: Option<u32>,
 
@@ -284,7 +302,7 @@ pub(super) struct AugmentArgs {
     short_names: Option<u32>,
 
     /// Share of the sentences to add again without their diacritics, in
-    /// 0.0..=1.0 (Romanian, Czech) [default: 1]
+    /// 0.0..=1.0 (Romanian, Czech, Polish) [default: 1]
     #[arg(long, value_name = "SHARE", value_parser = parse_fraction)]
     without_diacritics: Option<f64>,
 
@@ -412,6 +430,15 @@ pub(super) fn augment(args: AugmentArgs) -> Result<(), Box<dyn Error>> {
             eprintln!("Added with short names: {}", ends.len());
         }
     }
+    // After the abbreviations, which some of the integers follow, and before the
+    // copies without diacritics, which have the new numbers too.
+    if let Some((share, forms)) = recipe.numbers {
+        let share = args.numbers.unwrap_or(share);
+        let rewritten = rewrite(&mut lines, 1.0, args.seed, "numbers", |line, random| {
+            numbers::vary(line, forms, share, random)
+        });
+        eprintln!("With other numbers: {rewritten}");
+    }
     if let Some((share, letters)) = recipe.diacritics {
         let share = args.without_diacritics.unwrap_or(share);
         let mut random = Random::new(args.seed, "diacritics");
@@ -423,14 +450,6 @@ pub(super) fn augment(args: AugmentArgs) -> Result<(), Box<dyn Error>> {
     }
     added.extend(attached);
     added.extend(ends);
-    // After the abbreviations, which some of the integers follow.
-    if let Some((share, forms)) = recipe.numbers {
-        let share = args.numbers.unwrap_or(share);
-        let rewritten = rewrite(&mut lines, 1.0, args.seed, "numbers", |line, random| {
-            numbers::vary(line, forms, share, random)
-        });
-        eprintln!("With other numbers: {rewritten}");
-    }
     if !added.is_empty() {
         lines = abbreviations::spread(lines, added, &mut Random::new(args.seed, "places"));
     }

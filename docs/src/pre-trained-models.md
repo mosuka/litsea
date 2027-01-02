@@ -669,6 +669,24 @@ English (issue #455). A case ending is a part of its word, and an abbreviation s
 See [Marathi](language-support/marathi.md) for the treebanks, for the tagged sentences and for how the settings
 were chosen.
 
+### polish.model
+
+| Property | Value |
+|----------|-------|
+| Language | Polish (polski) |
+| Training Corpus | NKJP1M-SGJP without one text of 20 (space-preserving TSV corpus, 17,211 paragraphs), some of its numbers and spaces rewritten, 39,656 pieces of sentences added for verbs with an ending and words that look like one, words with a hyphen, units and lines in capital letters, and a copy of each line without diacritics (110,674 lines) |
+| Epochs | 20 |
+| Feature Templates | the base templates, the `TW` character trigrams and `WD1`, the whole string between two spaces or marks: no WC features. Not tag-free |
+| Pruned To | not pruned (32,231 features) |
+| Word F1 (held-out) | 99.87% (PUD, Wikipedia); 99.90% (NKJP1M-SGJP) |
+| Boundary F1 (held-out) | 99.94% (PUD, Wikipedia); 99.95% (NKJP1M-SGJP) |
+| File Size | ~982 KB |
+
+Polish is written with spaces, so the model is trained and evaluated on the space-preserving corpus like
+English (issue #464). What a space does not show is the ending of a verb: `zrobiłem` (I did) is `zrobił` and
+`em`, while `oddziałem` (by a department) is one word. See [Polish](language-support/polish.md) for the added
+sentences, for the source of the text and for how the settings were chosen.
+
 ## Training Procedure
 
 The page of each language has the commands that make its two models, from the
@@ -712,6 +730,7 @@ litsea train -l <language> --pos --epochs <N> --stage2-features <set> <corpus> <
 | [Arabic](language-support/arabic.md#build-the-models) | `--epochs 10 --tag-free` | `--epochs 10 --stage2-features full` |
 | [Afrikaans](language-support/afrikaans.md#build-the-models) | `--epochs 10 --tag-free` | `--epochs 10 --stage2-features full` |
 | [Marathi](language-support/marathi.md#build-the-models) | `--epochs 10 --tag-free` | `--epochs 10 --stage2-features full` |
+| [Polish](language-support/polish.md#build-the-models) | `--epochs 20` | `--epochs 10 --stage2-features full` |
 
 One corpus makes both models of a language: without `--pos`, `litsea train`
 leaves the tags out. Only Lao has two corpora, whose sentences differ.
@@ -721,7 +740,7 @@ again, byte for byte (issue #504, on Linux). `make check-models` runs them for
 all languages and compares the files with `models/`, as the CI does for a change
 of the training or of the models; `make check-models LANGUAGES="thai lao"` takes
 some of the languages. The random choices in the corpora
-of twenty languages follow a seed, which is 0 if none is given. With another seed,
+of twenty-one languages follow a seed, which is 0 if none is given. With another seed,
 the scores change a little: with the seeds 0 to 7, the Word F1 of
 `vietnamese.model` on its test split was 90.78% to 91.05%.
 
@@ -734,7 +753,7 @@ plateaus (or mildly overfits, as Thai does past ~30 epochs) rather than
 needing a single "correct" epoch count. A pruned model has the smallest size
 tried whose score was within one standard error of the best.
 
-The corpora, but for those of Lao and Classical Tibetan, come from UD
+The corpora, but for those of Lao, Classical Tibetan and Polish, come from UD
 release r2.19, which `scripts/corpus/download_udtreebank.sh` clones by default.
 
 The Korean, English, Vietnamese, French, Spanish, Portuguese, Russian, German,
@@ -745,8 +764,9 @@ augment`](litsea-cli/corpus.md#corpus-augment) before it, which rewrites some
 of the sentences and adds others for titles such as `Prof.` (issue #501, see
 [Preparing a
 Corpus](training-guide/preparing-corpus.md#what-treebanks-do-not-show)), or, for
-Hebrew, changes some of the numbers. The
-epochs and the feature sets, but for those of Russian, German, Persian, Indonesian, Hebrew, Turkish, Romanian, Dutch, Czech, Italian, Hindi, Arabic, Afrikaans and Marathi, were chosen before the
+Hebrew, changes some of the numbers. The Polish corpus passes through `augment` alone, since its lines are
+paragraphs of several sentences. The
+epochs and the feature sets, but for those of Russian, German, Persian, Indonesian, Hebrew, Turkish, Romanian, Dutch, Czech, Italian, Hindi, Arabic, Afrikaans, Marathi and Polish, were chosen before the
 sentences were joined and those for titles added, on corpora of one sentence
 per line, and were not chosen again.
 
@@ -831,6 +851,10 @@ Persian, Indonesian, Hebrew, Turkish, Romanian, Dutch, Czech, Italian, Hindi, Af
 models only. `arabic.model` ships tag-free, too: on held-out news, the tag features gave 0.05 points more
 Word F1 (standard error 0.03) and a model that is 5% larger (see
 [Arabic](language-support/arabic.md#segmentation)).
+For Polish they gained no Word F1 either, but `polish.model` keeps them: without them, it cut on one side of a
+hyphen only in about 610 places of 1.7 million words of Wikipedia text (`Iwano-` `Frankiwsk`), and with them in at
+most one. The model takes 15% more instructions (see
+[Polish](language-support/polish.md#how-the-settings-were-chosen)).
 Vietnamese is not in the table: its segmenter decides the two gaps around
 a space together, which needs a pointwise model, so `vietnamese.model`
 ships tag-free (see
@@ -874,7 +898,7 @@ Romanian ones from those of UD Romanian-RRT and -SiMoNERo, the Dutch ones from t
 Dutch-LassySmall and -Alpino, the Czech ones from UD Czech-PUD and the test split of UD Czech-CAC, the Italian
 ones from UD Italian-PUD and the test splits of UD Italian-ParlaMint, -MarkIT and -TWITTIRO, the
 Hindi ones from UD Hindi-PUD, the Arabic ones from UD Arabic-PUD, the Afrikaans ones from UD Afrikaans-AfriBooms, the
-Marathi ones from UD Marathi-UFAL, and
+Marathi ones from UD Marathi-UFAL, the Polish ones from UD Polish-PUD and texts of NKJP1M-SGJP held out of training, and
 the Classical Tibetan ones from texts held
 out of training, as for `classical_tibetan.model`. Some languages, such as Japanese and Chinese,
 are written without spaces, so their corpus and their real input are the
@@ -926,7 +950,8 @@ were within 0.03 points on news (issue #430). `italian_pos.model` uses 10, where
 20 gave 0.12 points more on held-out news (issue #539), and so does `arabic_pos.model`, where 20 gave
 0.02 points more on held-out news (issue #540), and `afrikaans_pos.model`, where 20 gave 0.07 points more
 on held-out text of six kinds (issue #422), and `marathi_pos.model`, where 20 gave
-the same within 0.01 points on both treebanks (issue #455).
+the same within 0.01 points on both treebanks (issue #455), and `polish_pos.model`, where 20 gave 0.02 to 0.03
+points more (issue #464).
 When retraining, a one-shot low-epoch run
 will understate the quality the architecture can reach (see the
 [methodology
@@ -1476,6 +1501,25 @@ splits of the two treebanks (issue #455): `full` was 0.82 points of Tagged Word 
 Marathi-CMUPAN. The sentences of the Wikipedia and of Tatoeba are tagged by a language model, and raised the
 Tagged Word F1 there from 88.7% to 90.9%. See
 [Marathi](language-support/marathi.md#tagged-text).
+
+### polish_pos.model
+
+| Property | Value |
+|----------|-------|
+| Language | Polish (polski) |
+| Training Corpus | the corpus of `polish.model` (110,674 lines, space-preserving TSV protocol) |
+| Epochs | 10 |
+| Stage-2 Feature Set | `full` |
+| Word F1 (held-out) | 99.86% (PUD, Wikipedia); 99.88% (NKJP1M-SGJP) |
+| Tagged Word F1 (held-out) | 95.81% (PUD, Wikipedia); 96.72% (NKJP1M-SGJP) |
+| Throughput | not measured |
+| File Size | ~17.2 MB |
+
+Stage 1 uses `TW` and `WD1`, as `polish.model` does. The feature set and the epochs were chosen on the news of UD
+Polish-PUD and on held-out texts of NKJP1M-SGJP (issue #464): `full` was 0.60 and 0.76 points of Tagged Word F1
+above `balanced`. The tags of the corpus are turned into those of UD by rules. On news without diacritics, a
+model trained without the copies scores 82.50%, and one trained with them 95.82%. See
+[Polish](language-support/polish.md#tags).
 
 #### Usage
 

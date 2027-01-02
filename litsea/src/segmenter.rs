@@ -2229,6 +2229,41 @@ mod tests {
         }
     }
 
+    /// Polish sentences for the packed-path tests (#464): verbs with one ending and
+    /// with two, a noun that looks like one, a name of two parts and a model with a
+    /// hyphen, an abbreviation, quotation marks and a dash, a decimal comma and a unit
+    /// after a no-break space, a date and a time, a letter with a diacritic as two
+    /// characters, words without diacritics, two sentences, a run of two spaces, a
+    /// tab, spaces at both ends and a single character.
+    const POLISH_SENTENCES: [&str; 9] = [
+        "Kupiłem książkę przed oddziałem banku i chciałbym ją przeczytać.",
+        "„Gdybyśmy byli wiedzieli…” – powiedziała dr Kowalska-Nowak.",
+        "Np. F-16 leciał 12,5\u{00A0}km², a z\u{00A0}Warszawy 1\u{00A0}500 km.",
+        "Spotkanie 15.03.2010 o 12:30, w latach 1939–1945.",
+        "Z\u{0307}o\u{0301}l\u{0301}c\u{0301} i jaz\u{0301}n\u{0301}",
+        "Zrobilem to. Bylbym zapomnial o tym.",
+        "  dwie  spacje\ttab ",
+        "MIAŁEM",
+        "w",
+    ];
+
+    #[test]
+    fn test_segment_differential_polish_models() {
+        // polish.model has TW and WD rows and no WC, QW, SY or KW rows (#464), and,
+        // unlike those of the other languages with these templates, tag features;
+        // polish_pos.model has the same in stage 1.
+        for name in ["polish.model", "polish_pos.model"] {
+            let segmenter = Segmenter::new(open(name));
+            let p = &segmenter.packed;
+            assert!(p.has_tag_features, "{name}");
+            assert!(p.wc.is_empty() && !p.tw.is_empty() && p.qw.is_empty(), "{name}");
+            assert!(p.sy.is_empty() && !p.wd.is_empty() && p.kw.is_empty(), "{name}");
+            assert_segment_matches_reference(&segmenter, &POLISH_SENTENCES);
+            assert_segment_matches_reference(&segmenter, &STRESS_SENTENCES);
+            assert_segment_into_matches(&segmenter, &POLISH_SENTENCES);
+        }
+    }
+
     /// Russian sentences for the packed-path tests (#467): words with a
     /// hyphen, guillemets and a dash after a no-break space, an address and a
     /// title, two sentences, a decimal comma, й and ё as a letter and a
@@ -3953,8 +3988,8 @@ mod tests {
         // Portuguese (#465), Russian (#467), German (#439), Persian (#463),
         // Indonesian (#444), Hebrew (#442), Turkish (#476), Romanian (#466),
         // Dutch (#432), Czech (#430), Italian (#446), Hindi (#539), Arabic (#540),
-        // Afrikaans (#422) and Marathi (#455) an occurrence must start and end at a
-        // unit boundary;
+        // Afrikaans (#422), Marathi (#455) and Polish (#464) an occurrence must start
+        // and end at a unit boundary;
         // SPLIT_ALL makes every character a token, so an applied word is the only
         // multi-character token.
         let split = |language: Language, words: &[&str], gate: Option<f64>, text: &str| {
@@ -3988,6 +4023,7 @@ mod tests {
             Language::Arabic,
             Language::Afrikaans,
             Language::Marathi,
+            Language::Polish,
         ] {
             let tag = format!("{language:?}");
             // At the sentence edges, next to spaces and punctuation: applied.
@@ -4152,6 +4188,16 @@ mod tests {
             "Marathi marks",
             split(Language::Marathi, &["घर"], None, "‘घर’ घर-घर घर."),
             &["‘", "घर", "’", " ", "घर", "-", "घर", " ", "घर", "."],
+        );
+        // Polish: an ending is of the unit, and so is a letter with a diacritic. A
+        // hyphen and a quotation mark are not (#464).
+        check(
+            "Polish units",
+            split(Language::Polish, &["dom"], None, "dom domem domł żdom „dom” dom-dom"),
+            &[
+                "dom", " ", "d", "o", "m", "e", "m", " ", "d", "o", "m", "ł", " ", "ż", "d", "o",
+                "m", " ", "„", "dom", "”", " ", "dom", "-", "dom",
+            ],
         );
         // French: an accented letter is a letter of the unit; an elided
         // word's apostrophe and a narrow no-break space are not.

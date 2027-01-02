@@ -89,6 +89,9 @@ litsea train -l korean corpus.tsv my.model
 - マラーティー語の 2 つのツリーバンクは、先に `litsea corpus convert -l marathi` で語の切り方と品詞を揃えます。コーパスは、
   2 つのツリーバンクを 3 回繰り返した後に、言語モデルで品詞を付けたマラーティー語版 Wikipedia の 21,000 行と Tatoeba の 5,000 文
   （`resources/train/`）を続けたものです（[マラーティー語](language-support/marathi.md#品詞を付けた文)を参照）
+- ポーランド語のコーパスは UD のツリーバンクではなく、`scripts/corpus/corpus_nkjp.py` が NKJP1M-SGJP の語に UD の品詞を
+  付けたものです。`litsea corpus augment` を通し、語尾の付いた動詞と、それに見える語の文を足し、一部の数を変え、どの段落も記号を
+  外してもう一度加えます。`litsea corpus join` は通しません（[ポーランド語](language-support/polish.md#加える文)を参照）
 - ロシア語のコーパスには、UD Russian-Taiga の本の後に、Taiga の短い文章と UD Russian-GSD を
   3 回ずつ入れます
 - ドイツ語のコーパスからは、UD German-GSD の新聞を除きます。ルーマニア語のコーパスからは、

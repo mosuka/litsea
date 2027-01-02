@@ -175,6 +175,12 @@ echo "Ds. Botha het nie 'n foto van die Suid-Afrikaanse skool gekry nie." | lits
 echo "डॉ. पाटील यांनी काल पुण्यात आई-वडिलांना एक पुस्तक दिले." | litsea segment ./models/marathi.model
 ```
 
+**Polish:**
+
+```sh
+echo "Kupiłem książkę przed oddziałem banku i chciałbym ją przeczytać." | litsea segment ./models/polish.model
+```
+
 ### POS Tagging
 
 With a [POS model](../algorithm/two-stage-tagging.md) (`<language>_pos.model`), `segment` gives each word its POS tag too:

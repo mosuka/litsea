@@ -24,7 +24,7 @@ All rights reserved.
 
 ## Evaluation Data (CC BY-SA 4.0)
 
-The held-out gold files in `resources/eval/` are derived from the test splits of the UD Japanese-GSD, Chinese-GSD, Chinese-GSDSimp, Korean-GSD, English-EWT, Thai-TUD, Classical_Chinese-Kyoto, Vietnamese-VTB, French-GSD, Spanish-GSD, Portuguese-Alienista, Russian-GSD, German-PUD, Indonesian-PUD, Hebrew-IAHLTwiki, Turkish-PUD, Romanian-RRT, Dutch-LassySmall, Czech-PUD, Italian-PUD, Hindi-PUD, Arabic-PUD, Afrikaans-AfriBooms and Marathi-UFAL treebanks, and from the whole of the UD Cantonese-HK treebank, which has only a test split (the bundled Cantonese models are trained on it, so its gold file is not held out). Except for the Classical Tibetan, the German, the Indonesian, the Turkish, the Italian, the Hindi and the Arabic file (see below), they are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), the license of the source treebanks, not under the licenses above. For Classical_Chinese-Kyoto, the treebank's `LICENSE.txt` is CC BY-SA 4.0 while the metadata in its README says "License: PD"; its gold files follow `LICENSE.txt`. See [`resources/eval/README.md`](https://github.com/mosuka/litsea/blob/main/resources/eval/README.md).
+The held-out gold files in `resources/eval/` are derived from the test splits of the UD Japanese-GSD, Chinese-GSD, Chinese-GSDSimp, Korean-GSD, English-EWT, Thai-TUD, Classical_Chinese-Kyoto, Vietnamese-VTB, French-GSD, Spanish-GSD, Portuguese-Alienista, Russian-GSD, German-PUD, Indonesian-PUD, Hebrew-IAHLTwiki, Turkish-PUD, Romanian-RRT, Dutch-LassySmall, Czech-PUD, Italian-PUD, Hindi-PUD, Arabic-PUD, Afrikaans-AfriBooms, Marathi-UFAL and Polish-PUD treebanks, and from the whole of the UD Cantonese-HK treebank, which has only a test split (the bundled Cantonese models are trained on it, so its gold file is not held out). Except for the Classical Tibetan, the German, the Indonesian, the Turkish, the Italian, the Hindi and the Arabic file (see below), they are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), the license of the source treebanks, not under the licenses above. For Classical_Chinese-Kyoto, the treebank's `LICENSE.txt` is CC BY-SA 4.0 while the metadata in its README says "License: PD"; its gold files follow `LICENSE.txt`. See [`resources/eval/README.md`](https://github.com/mosuka/litsea/blob/main/resources/eval/README.md).
 
 ## French Training Data (CC BY-SA 4.0)
 
@@ -220,6 +220,16 @@ The bundled Marathi models (`marathi.model`, `marathi_pos.model`) are trained on
 The changes to the third and the fourth: sentences are chosen, cut into words and tagged. The tags come from a tagger made from [MuRIL](https://huggingface.co/google/muril-base-cased) (Apache License 2.0) and the two treebanks. The language model is not in this repository. See [`resources/train/README.md`](https://github.com/mosuka/litsea/blob/main/resources/train/README.md).
 
 The Marathi file in `resources/eval/` is the test split of UD Marathi-UFAL, and is licensed under CC BY-SA 4.0.
+
+## Polish Training Data (CC BY 4.0)
+
+The bundled Polish models (`polish.model`, `polish_pos.model`) are trained on [NKJP1M-SGJP](https://zil.ipipan.waw.pl/NKJP1M-SGJP), version of March 1, 2026, by the Institute of Computer Science of the Polish Academy of Sciences: 3,889 samples of the [National Corpus of Polish](http://nkjp.pl/) that were tagged by hand. Its page says that it is available under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), "since this is the license of NKJP1M", the corpus that it is made from. The README of NKJP1M has CC BY 3.0.
+
+The samples are from books, newspapers, magazines, speech and the web, by many authors and publishers. Whether all of them agreed to this license could not be confirmed, as of January 2027, from what is public. The models are trained on the corpus under the license of its makers. None of its text is in this repository: `scripts/corpus/download_nkjp.sh` fetches it from their site.
+
+The changes: the tags are turned into those of UD, paragraphs with a missing space, a mark inside a word or contact data are left out, and sentences are changed and added (see [Polish](language-support/polish.md#added-sentences)).
+
+The Polish file in `resources/eval/` has the sentences of UD Polish-PUD that are from Wikipedia, and is licensed under CC BY-SA 4.0. The models are not trained on it.
 
 ## Lao Training Data (CC BY 4.0)
 
